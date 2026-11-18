@@ -10,12 +10,17 @@ import tensorflow as tf
 from simulation import (
     MAX_ACTIONS,
     MAX_TURNS,
+    MAX_ATTACKS_PER_TURN,
     create_game,
     perform_action,
 )
 
 from training.neural_policy import NeuralPolicy
 
+GAMMA = 0.995 # Discount factor for future rewards
+CAPTURE_REWARD = 0.3
+ENEMY_TROOP_REWARD = 0.03
+OWN_TROOP_PENALTY = 0.04
 
 def play_game(policy, max_decisions=48, train=True):
     """Play one game with the shared neural policy."""
@@ -32,6 +37,13 @@ def play_game(policy, max_decisions=48, train=True):
     # Reuse the same model instead of creating a new one.
     neural_bot.policy = policy
 
+    stats = {
+        "captures": 0,
+        "enemy_troops_eliminated": 0,
+        "own_troops_lost": 0,
+        "stops": 0,
+    }
+
     policy.trajectory = []
     policy.training = train
 
@@ -46,128 +58,260 @@ def play_game(policy, max_decisions=48, train=True):
                 and turns < MAX_TURNS
                 and actions < MAX_ACTIONS
             ):
-                previous_phase = game.phase
 
-                attack_count = perform_action(
-                    game, bots, attack_count
+                previous_phase = game.phase
+                current_player_id = game.current_player.player_id
+
+                # Only reward for actual neural attack decisions
+                neural_attack = (
+                    previous_phase == "attack"
+                    and current_player_id == neural_player.player_id
+                    and game.pending_conquest is None
+                    and attack_count <= MAX_ATTACKS_PER_TURN
                 )
+
+                if neural_attack:
+                    before_troops = {
+                        name: territory.troops
+                        for name, territory in game.territories.items()
+                    }
+                    previous_decisions = len(policy.trajectory)
+
+
+                attack_count = perform_action(game, bots, attack_count)
 
                 actions += 1
 
                 if previous_phase == "fortify":
                     turns += 1
+
+                if not neural_attack:
+                    continue
+
+                selected_action = neural_bot.last_attack
+
+                if selected_action is None:
+                    stats["stops"] += 1
+                    continue
+
+                source_name, target_name, _ = selected_action
+
+                source = game.territories[source_name]
+                target = game.territories[target_name]
+
+                own_losses = max(
+                    0,
+                    before_troops[source_name] - source.troops
+                )
+                enemy_losses = max(
+                    0,
+                    before_troops[target_name] - target.troops
+                )
+
+                stats["own_troops_lost"] += own_losses
+                stats["enemy_troops_eliminated"] += enemy_losses
+
+                conquest = game.pending_conquest
+
+                captured = (
+                    conquest is not None
+                    and conquest["destination"] == target_name
+                )
+
+                if captured:
+                    stats["captures"] += 1
+
+                reward = (
+                    enemy_losses * ENEMY_TROOP_REWARD
+                    - own_losses * OWN_TROOP_PENALTY
+                )
+
+                if captured:
+                    reward += CAPTURE_REWARD
+
+                if train and len(policy.trajectory) > previous_decisions:
+                    policy.trajectory[-1]["reward"] = reward
+
     finally:
         policy.training = False
 
     # Calculate reward to give the neural network based on the game outcome.
     if game.winner_id == neural_player.player_id:
-        reward = 1.0
+        terminal_reward = 1.0
         outcome = "win"
     elif game.winner_id is None:
-        reward = 0.0
+        terminal_reward = 0.0
         outcome = "draw"
     else:
-        reward = -1.0
+        terminal_reward = -1.0
         outcome = "loss"
 
-    trajectory = policy.trajectory
+    # work backwards from the final outcome of
+    # the game to assign discounted rewards to each decision.
+    running_return = terminal_reward
+    experiences = []
+
+    for decision in reversed(policy.trajectory):
+        running_return = decision["reward"] + GAMMA * running_return
+
+        experiences.append(
+            {
+                "features": decision["features"],
+                "chosen_index": decision["chosen_index"],
+                "return": running_return,
+            }
+        )
+
+    experiences.reverse()
 
     # Limit the number of decisions per game used in training to avoid memory issues.
-    if len(trajectory) > max_decisions:
-        trajectory = random.sample(
-            trajectory, max_decisions
+    if len(experiences) > max_decisions:
+        experiences = random.sample(
+            experiences, max_decisions
         )
 
     policy.trajectory = []
 
     return {
-        "trajectory": trajectory,
-        "reward": reward,
+        "trajectory": experiences,
+        "reward": terminal_reward,
         "outcome": outcome,
         "turns": turns,
         "actions": actions,
         "neural_decisions": neural_bot.attack_decisions,
+        "last_attack": neural_bot.last_attack,
+        "captures": stats["captures"],
+        "enemy_troops_eliminated": stats["enemy_troops_eliminated"],
+        "own_troops_lost": stats["own_troops_lost"],
+        "stops": stats["stops"],
+        "final_territories": sum(
+            territory.owner_id == neural_player.player_id
+            for territory in game.territories.values()
+        ),
     }
 
 
 def update_policy(policy, games):
     """Update the weights for the model."""
-    usable = [
-        game
-        for game in games
-        if game["trajectory"] and game["reward"] != 0
-    ]
+    experiences = []
 
-    if not usable:
+    for game in games:
+        experiences.extend(game["trajectory"])
+
+    if not experiences:
         return None
 
-    with tf.GradientTape() as tape:
-        game_losses = []
-
-        for game in usable:
-            log_probabilities = []
-
-            for features, chosen_index in game["trajectory"]:
-                inputs = tf.convert_to_tensor(
-                    features,
-                    dtype=tf.float32
-                )
-
-                logits = tf.squeeze(
-                    policy.model(inputs, training=True),
-                    axis=-1
-                )
-
-                log_probs = tf.nn.log_softmax(logits)
-
-                log_probabilities.append(
-                    log_probs[chosen_index]
-                )
-
-            mean_log_prob = tf.reduce_mean(
-                tf.stack(log_probabilities)
-            )
-
-            game_losses.append(
-                -game["reward"] * mean_log_prob
-            )
-
-        loss = tf.reduce_mean(
-            tf.stack(game_losses)
-        )
-
-    gradients = tape.gradient(
-        loss,
-        policy.model.trainable_variables
+    # Emphasize decisions that did better than others
+    returns = tf.constant(
+        [
+            experience["return"]
+            for experience in experiences
+        ],
+        dtype=tf.float32
     )
 
-    gradient_pairs = [
+    baseline = getattr(policy, "reward_baseline", 0.0)
+
+    with tf.GradientTape() as tape:
+        losses = []
+
+        for experience in experiences:
+          inputs = tf.convert_to_tensor(
+              experience["features"],
+                dtype=tf.float32
+            )
+
+          logits = tf.squeeze(
+              policy.model(inputs, training=True),
+                axis=-1
+            )
+
+          log_probs = tf.nn.log_softmax(logits)
+
+          chosen_log_prob = log_probs[experience["chosen_index"]]
+
+          advantage = experience["return"] - baseline
+
+          losses.append(-advantage * chosen_log_prob)
+
+        loss = tf.reduce_mean(tf.stack(losses))
+
+    gradients = tape.gradient(loss, policy.model.trainable_variables)
+
+    pairs = [
         (gradient, variable)
         for gradient, variable in zip(
-            gradients,
-            policy.model.trainable_variables
+            gradients, policy.model.trainable_variables
         )
         if gradient is not None
     ]
 
-    if gradient_pairs:
-        clipped, _ = tf.clip_by_global_norm(
-            [gradient for gradient, _ in gradient_pairs],
-            1.0
-        )
+    if not pairs:
+        return None
 
-        policy.optimizer.apply_gradients(
-            zip(
-                clipped,
-                [
-                    variable
-                    for _, variable in gradient_pairs
-                ]
-            )
+    clipped, _ = tf.clip_by_global_norm(
+        [gradient for gradient, _ in pairs],
+        1.0
+    )
+
+    policy.optimizer.apply_gradients(
+        zip(
+            clipped,
+            [variable for _, variable in pairs]
         )
+    )
+
+    # Update the baseline for future advantage calculations.
+    batch_mean = sum(returns) / len(returns)
+    policy.reward_baseline = (0.9 * baseline + 0.1 * batch_mean)
 
     return float(loss.numpy())
 
+
+def evaluate_checkpoint(policy, games=10, max_decisions=48, seed=12345):
+    """Evaluate a model on the same game conditions as training to remove
+    randomness from the evaluation."""
+    saved_random_state = random.getstate()
+
+    wins = 0
+    draws = 0
+    total_captures = 0
+    total_enemy_losses = 0
+    total_own_losses = 0
+
+    try:
+        for index in range(games):
+            random.seed(seed + index)
+
+            game = play_game(
+                policy,
+                max_decisions=max_decisions,
+                train=False
+            )
+
+            if game["outcome"] == "win":
+                wins += 1
+            elif game["outcome"] == "draw":
+                draws += 1
+
+            total_enemy_losses += game["enemy_troops_eliminated"]
+            total_own_losses += game["own_troops_lost"]
+            total_captures += game["captures"]
+    finally:
+        random.setstate(saved_random_state)
+
+    troop_balance = total_enemy_losses - total_own_losses
+    score = (wins, draws, total_captures, troop_balance)
+
+    print(
+        f"Checkpoint evaluation: "
+        f"{wins}/{games} wins | "
+        f"{draws} draws | "
+        f"{total_captures} captures | "
+        f"Troop balance: {troop_balance}",
+        flush=True
+    )
+    return score
 
 def main():
     """Train, save the model, and evaluate its performance."""
@@ -199,8 +343,17 @@ def main():
     parser.add_argument(
         "--seed", type=int, default=42
     )
+    parser.add_argument(
+        "--eval-every", type=int, default=10
+    )
+    parser.add_argument(
+        "--best-checkpoint", default="training/checkpoints/neural_best_v2.weights.h5"
+    )
 
     args = parser.parse_args()
+
+    if args.eval_every < 1:
+        parser.error("--eval-every must be at least 1")
 
     # Validate arguments
     if args.games < 0:
@@ -246,6 +399,30 @@ def main():
         exist_ok=True
     )
 
+    # Make the starting model the best existing model
+    # any subsequent checkpoint must outperform this model
+    # to replace it
+    os.makedirs(
+        os.path.dirname(
+            os.path.abspath(args.best_checkpoint)
+        ),
+        exist_ok=True
+    )
+
+    print("Evaluating initial checkpoint...")
+
+    best_score = evaluate_checkpoint(
+        policy,
+        games=10,
+        max_decisions=args.max_decisions,
+    )
+
+    policy.model.save_weights(
+        args.best_checkpoint
+    )
+
+
+
     results = []
     batch = []
 
@@ -272,7 +449,11 @@ def main():
             f"Train {game_number}/{args.games}: "
             f"{game['outcome']} | "
             f"{game['turns']} turns | "
-            f"{game['neural_decisions']} neural decisions",
+            f"{game['neural_decisions']} neural decisions"
+            f" | captures: {game['captures']}"
+            f" | enemy troops eliminated: {game['enemy_troops_eliminated']}"
+            f" | own troops lost: {game['own_troops_lost']}"
+            f" | stops: {game['stops']}",
             flush=True
         )
 
@@ -286,6 +467,26 @@ def main():
             policy.model.save_weights(
                 args.checkpoint
             )
+
+            if (
+                game_number % args.eval_every == 0
+                or game_number == args.games
+            ):
+                current_score = evaluate_checkpoint(
+                    policy,
+                    games=10,
+                    max_decisions=args.max_decisions
+                )
+
+                if current_score > best_score:
+                    best_score = current_score
+
+                    policy.model.save_weights(args.best_checkpoint)
+                    print(
+                            f"New best model saved: "
+                            f"{args.best_checkpoint}",
+                            flush=True
+                    )
 
             print(
                 f"  Update: loss={loss} | "
@@ -345,5 +546,7 @@ def main():
     )
 
 
+
+    return results
 if __name__ == "__main__":
     main()

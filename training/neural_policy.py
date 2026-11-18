@@ -75,9 +75,14 @@ class NeuralPolicy:
             # randomly choose an action based on the scores for exploration
             choice = int(tf.random.categorical(scores[None, :], 1)[0, 0])
             # save decision to update the training
-            self.trajectory.append((features, choice))
+            self.trajectory.append({
+                "features": features,
+                "chosen_index": choice,
+                "action": actions[choice],
+                "reward": 0.0,
+            })
         else:
             # When testing pick the action with the highest score.
-            choice = int(tf.argmax(scores))
+            choice = int(tf.argmax(scores).numpy())
 
         return actions[choice]
