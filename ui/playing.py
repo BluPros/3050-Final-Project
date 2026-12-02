@@ -473,6 +473,39 @@ class PlayingOverlay:
                     font_color=constants.TEXT_COLOR
                 )
 
+    def get_phase_instructions(self):
+        if self.game.phase == "deploy":
+            if self.game.current_player.reinforcements == 0:
+                return "Deployment complete! End phase."
+            elif self.selected_src is None:
+                return "Select a friendly territory."
+            elif self.deploy_troop_counter == 0:
+                return "Choose how many troops to deploy."
+            else:
+                return "Confirm your deployment."
+
+        elif self.game.phase == "attack":
+            if self.moving_in:
+                return "Territory captured! Choose troops to move in."
+            elif self.selected_src is None:
+                return "Select a territory with at least 2 troops."
+            elif self.selected_dst is None:
+                return "Select an adjacent enemy territory."
+            else:
+                return "Choose your dice and initiate attack."
+
+        elif self.game.phase == "fortify":
+            if self.selected_src is None:
+                return "Select a territory to move troops from."
+            elif self.selected_dst is None:
+                return "Select a connected friendly territory."
+            elif self.fortify_troop_counter == 0:
+                return "Choose how many troops to move."
+            else:
+                return "Confirm your troop movement."
+
+        return ""
+
     def draw_deploy(self, player, selected_territory=None):
         # Background rectangle
         background_rect = pygame.Rect(
@@ -512,12 +545,12 @@ class PlayingOverlay:
             font_size=30,
             font_color=constants.TEXT_COLOR_LIGHT
         )
-        # Player Name
+        # Instructions
         self.draw_text(
-            message=f"{player.name}'s turn.",
+            message=self.get_phase_instructions(),
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 60,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR_LIGHT
         )
         # Troops available text
@@ -626,12 +659,12 @@ class PlayingOverlay:
             font_size=30,
             font_color=constants.TEXT_COLOR_LIGHT
         )
-        # Player name
+        # Instructions
         self.draw_text(
-            message=f"{player.name}'s turn.",
+            message=self.get_phase_instructions(),
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 60,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR_LIGHT
         )
         # "Attacking from" text
@@ -756,12 +789,12 @@ class PlayingOverlay:
             font_size=30,
             font_color=constants.TEXT_COLOR_LIGHT
         )
-        # Player name
+        # Instructions
         self.draw_text(
-            message=f"{player.name}'s turn.",
+            message=self.get_phase_instructions(),
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 60,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR_LIGHT
         )
         # "Moving from" text
