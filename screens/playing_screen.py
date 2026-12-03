@@ -8,6 +8,7 @@ from game.game_state import Game
 from game.bot_ai import BotAI
 from ui.playing import PlayingOverlay
 from ui.map_screen import MapScreen
+from ui.popups.cards_popup import CardsPopup
 
 # Playing Screen
 
@@ -30,7 +31,9 @@ class PlayingScreen(Screen):
             on_help=lambda: manager.change_screen("instructions"),
             on_deploy=self.deploy_troops,
             on_fortify=self.fortify_troops,
-            on_attack=self.initiate_attack)
+            on_attack=self.initiate_attack,
+            on_cards=self.show_cards)
+        
 
         self.widgets = self.playing_overlay.widgets
         self.deploy_widgets = self.playing_overlay.deploy_widgets
@@ -42,6 +45,12 @@ class PlayingScreen(Screen):
             constants.VISIBLE_MAP,
             constants.MASK_MAP,
             self.game
+        )
+
+        # Create the cards popup
+        self.cards_popup = CardsPopup(
+            manager.screen,
+            self.game,
         )
 
         # Delay between bot actions in milliseconds
@@ -81,6 +90,14 @@ class PlayingScreen(Screen):
 
         # Update the existing overlay to use the new game
         self.playing_overlay.game = self.game
+
+        # Reset dice popup for new match
+        self.playing_overlay.dice_popup = False
+        self.playing_overlay.dice_rolling = False
+        self.playing_overlay.dice_result = None
+
+        self.cards_popup.game = self.game
+        self.cards_popup.hide()
         self.playing_overlay.clear_selection()
         self.playing_overlay.map_limbo = False
 
@@ -136,6 +153,19 @@ class PlayingScreen(Screen):
             print("Cannot advance phase yet.")
 
     def handle_event(self, event):
+        # Handle dice input before the map
+        if self.playing_overlay.handle_dice_event(event):
+            return
+
+        # Handle card popup input before the map
+        if self.cards_popup.visible:
+            handled = self.cards_popup.handle_event(event)
+
+            if not self.cards_popup.visible:
+                self.restore_card_controls()
+
+            if handled:
+                return
 
         # Test for end screen: Force Player 1 to win
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
@@ -255,7 +285,25 @@ class PlayingScreen(Screen):
                     self.playing_overlay.selected_dst
                 )
 
+        # Draw popup after the game
+        self.cards_popup.surface = surface
+        self.cards_popup.draw()
+
+        # Draw popup above the game
+        self.playing_overlay.draw_dice_popup(surface)
+
     def update(self):
+        # Update the dice animation while gameplay is paused
+        if self.playing_overlay.dice_popup:
+            self.playing_overlay.update_dice()
+            self.last_bot_action = pygame.time.get_ticks()
+            return
+
+        # Pause gameplay while viewing cards
+        if self.cards_popup.visible:
+            self.last_bot_action = pygame.time.get_ticks()
+            return
+
         self.map_screen.update()
 
         if self.game.phase != self.last_phase:
@@ -465,6 +513,14 @@ class PlayingScreen(Screen):
 
     def on_exit(self):
         super().on_exit()
+
+        # Close the cards popup when leaving the screen
+        self.cards_popup.hide()
+
+        # Reset the dice popup when leaving the screen
+        self.playing_overlay.dice_popup = False
+        self.playing_overlay.dice_rolling = False
+
         self.playing_overlay.hide_widgets(
             self.playing_overlay.widgets
             + self.playing_overlay.deploy_widgets
@@ -478,8 +534,12 @@ class PlayingScreen(Screen):
         territory = self.playing_overlay.selected_src
         count = self.playing_overlay.deploy_troop_counter
 
-        if territory is None or count <= 0:
+        if territory is None:
+            self.game.write_to_log("Select a territory to reinforce.")
             return
+
+        if count <= 0:
+            self.game.write_to_log("Select at least one troops to deploy.")
 
         successful_deployment = self.game.deploy(territory.name, count)
 
@@ -492,8 +552,16 @@ class PlayingScreen(Screen):
         dst = self.playing_overlay.selected_dst
         count = self.playing_overlay.attack_troop_counter
 
-        if src is None or dst is None or count <= 0:
+        if src is None:
+            self.game.write_to_log("Select an attacking territory.")
             return
+
+        if dst is None:
+            self.game.write_to_log("Select a defending territory.")
+            return
+
+        if count <= 0:
+            self.game.write_to_log("Select attacking troop number.")
 
         # First checking whether moving into a conquered territory or attacking
         # If conquering, move troops in.
@@ -530,10 +598,42 @@ class PlayingScreen(Screen):
         dst = self.playing_overlay.selected_dst
         count = self.playing_overlay.fortify_troop_counter
 
-        if src is None or dst is None or count <= 0:
+        if src is None:
+            self.game.write_to_log("Select a territory to move troops from.")
             return
+
+        if dst is None:
+            self.game.write_to_log("Select a destination territory.")
+            return
+
+        if count <= 0:
+            self.game.write_to_log("Select troop number.")
 
         successful_fortify = self.game.fortify(src.name, dst.name, count)
 
         if successful_fortify:
             self.playing_overlay.clear_selection()
+
+    # Opens the current player's cards
+    def show_cards(self):
+        player = self.game.current_player
+
+        if player is None or player.is_bot:
+            return
+
+        # Hide the controls behind the popup
+        self.playing_overlay.hide_widgets(
+            self.widgets
+            + self.deploy_widgets
+            + self.attack_widgets
+            + self.fortify_widgets
+        )
+
+        self.cards_popup.show()
+
+    # Restores the controls after closing the popup
+    def restore_card_controls(self):
+        self.map_screen.rebuild_ownership_overlay()
+        self.playing_overlay.show_widgets(self.widgets)
+        self.playing_overlay.update_phase_widgets()
+        self.last_bot_action = pygame.time.get_ticks()
