@@ -5,6 +5,7 @@ import pygame
 import constants
 from screens.base_screen import Screen
 from game.game_state import Game
+from game.bot_ai import BotAI
 from ui.playing import PlayingOverlay
 from ui.map_screen import MapScreen
 from ui.popups.cards_popup import CardsPopup
@@ -57,6 +58,13 @@ class PlayingScreen(Screen):
 
         # Record the time of the last bot action to add delay to the next bot action
         self.last_bot_action = pygame.time.get_ticks()
+        self.simulation_paused = False
+        self.simulation_speed = 1
+
+        # Bot decision-making and turn limits
+        self.bot_ais = {}
+        self.bot_attack_actions = 0
+        self.bot_max_attacks = 30
 
 
     def configure_game(self, player_settings):
@@ -68,8 +76,13 @@ class PlayingScreen(Screen):
             self.game.add_player(
                 settings["name"],
                 settings["color"],
-                is_bot=settings["is_bot"]
+                is_bot=settings["is_bot"],
+                difficulty=settings.get("difficulty", "easy")
             )
+        self.bot_ais = {
+            player.player_id: BotAI(difficulty=player.difficulty)
+            for player in self.game.players if player.is_bot
+        }
 
         # Set up claiming and starting armies
         if not self.game.start_setup():
@@ -102,7 +115,11 @@ class PlayingScreen(Screen):
 
         self.last_bot_action = pygame.time.get_ticks()
         self.last_phase = self.game.phase
+        self.simulation_paused = False
+        self.simulation_speed = 1
+        self.bot_attack_actions = 0
         self.playing_overlay.update_phase_widgets()
+
 
         print("Starting new game:")
         for player in self.game.players:
@@ -207,6 +224,20 @@ class PlayingScreen(Screen):
                     f"Phase: {self.game.phase}"
                 )
 
+        if event.type == pygame.KEYDOWN:
+            # Pause or resume the simulation
+            if event.key == pygame.K_p:
+                self.simulation_paused = not self.simulation_paused
+                self.last_bot_action = pygame.time.get_ticks()
+
+            # adjust the speeed of the simulation
+            elif event.key == pygame.K_1:
+                self.simulation_speed = 1
+            elif event.key == pygame.K_2:
+                self.simulation_speed = 5
+            elif event.key == pygame.K_3:
+                self.simulation_speed = 20
+
         # Handle the Escape key to return to the menu
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.manager.change_screen("menu")
@@ -289,9 +320,7 @@ class PlayingScreen(Screen):
 
             self.manager.change_screen("game_over")
             return
-        # Bots act during both setup phases
-        if self.game.phase not in ("setup_claim", "setup_place"):
-            return
+
 
         player = self.game.current_player
 
@@ -299,11 +328,16 @@ class PlayingScreen(Screen):
         if player is None or not player.is_bot:
             return
 
+        if self.simulation_paused:
+            return
+
         current_time = pygame.time.get_ticks()
 
-        # Wait one second between bot actions
-        if current_time - self.last_bot_action < self.bot_delay:
+        effective_delay = max(1, self.bot_delay // self.simulation_speed)
+
+        if current_time - self.last_bot_action < effective_delay:
             return
+
 
         if self.game.phase == "setup_claim":
 
@@ -353,9 +387,120 @@ class PlayingScreen(Screen):
                     f"Remaining armies: "
                     f"{self.game.setup_armies[player.player_id]}"
                 )
+        elif self.game.phase in ("deploy", "attack", "fortify"):
+            self.run_bot_turn()
 
         # Restart the timer after the bot action
         self.last_bot_action = current_time
+
+
+    def run_bot_turn(self):
+        """Performs one bot action during the game loop."""
+        game = self.game
+        player = game.current_player
+
+
+        if player is None or not player.is_bot:
+            return
+
+        bot_ai = self.bot_ais[player.player_id]
+
+        if game.phase == "deploy":
+            # Card Trades
+            if game.must_redeem_cards():
+                card_ids = bot_ai.choose_card_trade(game)
+
+                if card_ids is None:
+                    print(f"{player.name} has no valid card trade.")
+                    return
+
+                result = game.redeem_card(card_ids)
+                print(
+                    f"{player.name} traded cards for "
+                    f"{result['reinforcements']} armies."
+                )
+                return
+
+            # Deployment
+            if player.reinforcements > 0:
+                action = bot_ai.choose_deployment(game)
+
+                if action is None:
+                    return
+
+                territory_name, count = action
+
+                if game.deploy(territory_name, count):
+                    print(
+                        f"{player.name} deployed {count} troops "
+                        f"to {territory_name}."
+                    )
+                return
+
+            # All reinforcements have been placed.
+            self.bot_attack_actions = 0
+            self.advance_phase()
+
+        elif game.phase == "attack":
+            # Conquest Movement
+            if game.pending_conquest is not None:
+                count = bot_ai.choose_move_in(game)
+
+                if count is None:
+                    print("Bot could not complete conquest movement.")
+                    return
+
+                if game.move_in(count):
+                    self.map_screen.rebuild_ownership_overlay()
+
+                    print(
+                        f"{player.name} moved {count} troops "
+                        "into the conquered territory."
+                    )
+                return
+
+            # Attack Phase Limit
+            if self.bot_attack_actions >= self.bot_max_attacks:
+                self.advance_phase()
+                return
+
+            action = bot_ai.choose_attack(game)
+
+            if action is None:
+                self.advance_phase()
+                return
+
+            source, destination, dice_count = action
+
+            result = game.attack(
+                source,
+                destination,
+                dice_count
+            )
+
+            if result is not None:
+                self.bot_attack_actions += 1
+
+                print(
+                    f"{player.name} attacked {destination} "
+                    f"from {source}."
+                )
+
+        # Fortification Phase
+        elif game.phase == "fortify":
+            action = bot_ai.choose_fortification(game)
+
+            if action is not None:
+                source, destination, count = action
+
+                if game.fortify(source, destination, count):
+                    print(
+                        f"{player.name} fortified {destination} "
+                        f"with {count} troops."
+                    )
+
+            # End of Fortification Phase
+            self.advance_phase()
 
     def on_enter(self):
         super().on_enter()

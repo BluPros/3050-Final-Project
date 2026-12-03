@@ -50,7 +50,7 @@ class MenuScreen(Screen):
         ## Title
         surface.fill(constants.BACKGROUND_COLOR)
         font = pygame.font.SysFont(constants.FONT_STYLE, 52)
-        text_surface = font.render("Risk! Global Domination.", True, constants.TEXT_COLOR)
+        text_surface = font.render("Risk! Global Domination", True, constants.TEXT_COLOR)
         text_rect = text_surface.get_rect()
         text_rect.center = (self.center_x, self.center_y)
         surface.blit(text_surface, text_rect)
