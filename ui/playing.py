@@ -263,6 +263,10 @@ class PlayingOverlay:
                 "No additional reinforcements available."
             )
 
+    def remove_deployment_troop(self):
+        if self.deploy_troop_counter > 0:
+            self.deploy_troop_counter -= 1
+
     def deploy_troops(self):
         if self.on_deploy is not None:
             self.on_deploy()
