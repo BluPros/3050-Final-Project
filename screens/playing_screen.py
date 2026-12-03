@@ -478,8 +478,12 @@ class PlayingScreen(Screen):
         territory = self.playing_overlay.selected_src
         count = self.playing_overlay.deploy_troop_counter
 
-        if territory is None or count <= 0:
+        if territory is None:
+            self.game.write_to_log("Select a territory to reinforce.")
             return
+
+        if count <= 0:
+            self.game.write_to_log("Select at least one troops to deploy.")
 
         successful_deployment = self.game.deploy(territory.name, count)
 
@@ -492,8 +496,16 @@ class PlayingScreen(Screen):
         dst = self.playing_overlay.selected_dst
         count = self.playing_overlay.attack_troop_counter
 
-        if src is None or dst is None or count <= 0:
+        if src is None:
+            self.game.write_to_log("Select an attacking territory.")
             return
+
+        if dst is None:
+            self.game.write_to_log("Select a defending territory.")
+            return
+
+        if count <= 0:
+            self.game.write_to_log("Select attacking troop number.")
 
         # First checking whether moving into a conquered territory or attacking
         # If conquering, move troops in.
@@ -530,8 +542,16 @@ class PlayingScreen(Screen):
         dst = self.playing_overlay.selected_dst
         count = self.playing_overlay.fortify_troop_counter
 
-        if src is None or dst is None or count <= 0:
+        if src is None:
+            self.game.write_to_log("Select a territory to move troops from.")
             return
+
+        if dst is None:
+            self.game.write_to_log("Select a destination territory.")
+            return
+
+        if count <= 0:
+            self.game.write_to_log("Select troop number.")
 
         successful_fortify = self.game.fortify(src.name, dst.name, count)
 

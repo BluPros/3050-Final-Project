@@ -62,6 +62,7 @@ class Game:
         """Too many of the same annoying pattern, this is one line instead of 2,
         idk if this will actually save me time but I am annoyed so idc"""
         print(message)
+        self.write_to_log(message)
         return False
 
     @property
@@ -105,8 +106,10 @@ class Game:
         territory = self.territories.get(territory_name)
 
         # Make sure a territory is being hovered over and has no owner
-        if territory is None or territory.owner_id is not None:
-            return False
+        if territory is None:
+            return self.reject("Select a territory.")
+        if territory.owner_id is not None:
+            return self.reject("This territory has already been claimed.")
 
         player = self.current_player
 
@@ -159,8 +162,10 @@ class Game:
         territory = self.territories.get(territory_name)
 
         # Players can only reinforce territories they own
-        if territory is None or territory.owner_id != player.player_id:
-            return False
+        if territory is None:
+            return self.reject("Select a territory.")
+        if territory.owner_id != player.player_id:
+            return self.reject("You can only reinforce territories you own.")
 
         # Make sure the player has armies left to place
         if self.setup_armies[player.player_id] <= 0:
@@ -264,12 +269,15 @@ class Game:
             return False
 
         if self.pending_conquest is not None:
-            return False
+            return self.reject("Occupy your conquered territory before advancing.")
 
         # Redeem cards → Calculate reinforcements → Place troops
         if self.phase == "deploy":
-            if self.must_redeem_cards() or self.current_player.reinforcements > 0:
-                return False
+            if self.must_redeem_cards():
+                return self.reject("Redeem your cards before advancing.")
+
+            if self.current_player.reinforcements > 0:
+                return self.reject("Deploy all reinforcements before advancing.")
             self.phase = "attack"
 
         # Battle → Capture territories
