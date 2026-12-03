@@ -219,29 +219,54 @@ class PlayingOverlay:
         if self.game.phase == "deploy":
             if owned:
                 self.selected_src = territory
-
+            else:
+                self.game.write_to_log(
+                    "You can only reinforce territories you own."
+                )
         elif self.game.phase == "attack":
             if self.moving_in:
+                self.game.write_to_log(
+                    "You must occupy your captured territory first."
+                )
                 return
-            if owned and territory.troops >= 2:
+
+            if owned:
+                if territory.troops < 2:
+                    self.game.write_to_log(
+                        "You need at least 2 troops to attack."
+                    )
+                    return
+
                 self.selected_src = territory
                 self.selected_dst = None
                 self.attack_troop_counter = min(3, territory.troops - 1)
-            elif not owned and self.selected_src and self.selected_src.is_neighbor(territory.name):
+            elif self.selected_src is None:
+                self.game.write_to_log(
+                    "Select an attacking territory first."
+                )
+            elif not self.selected_src.is_neighbor(territory.name):
+                self.game.write_to_log(
+                    "You can only attack adjacent enemy territories."
+                )
+            else:
                 self.selected_dst = territory
-
         elif self.game.phase == "fortify":
             if not owned:
+                self.game.write_to_log(
+                    "You can only fortify territories you own."
+                )
                 return
             if territory is self.selected_src:
                 self.clear_selection()
             elif self.selected_src is None:
+                if territory.troops < 2:
+                    self.game.write_to_log(
+                        "You need at least 2 troops in your source territory."
+                    )
+                    return
                 self.selected_src = territory
-            else: self.selected_dst = territory
-
-    def remove_deployment_troop(self):
-        if self.deploy_troop_counter > 0:
-            self.deploy_troop_counter -= 1
+            else:
+                self.selected_dst = territory
 
     def add_deployment_troop(self):
         player = self.game.current_player
@@ -251,6 +276,14 @@ class PlayingOverlay:
 
         if self.deploy_troop_counter < player.reinforcements:
             self.deploy_troop_counter += 1
+        else:
+            self.game.write_to_log(
+                "No additional reinforcements available."
+            )
+
+    def remove_deployment_troop(self):
+        if self.deploy_troop_counter > 0:
+            self.deploy_troop_counter -= 1
 
     def deploy_troops(self):
         if self.on_deploy is not None:
@@ -264,11 +297,14 @@ class PlayingOverlay:
 
         if self.attack_troop_counter > minimum:
             self.attack_troop_counter -= 1
+        elif self.moving_in:
+            self.game.write_to_log(f"You must move at least {minimum} troops.")
 
 
     def add_attack_troop(self):
         src = self.selected_src
         if src is None:
+            self.game.write_to_log("Select an attacking territory first.")
             return
 
         if self.moving_in:
@@ -278,6 +314,8 @@ class PlayingOverlay:
 
         if self.attack_troop_counter < limit:
             self.attack_troop_counter += 1
+        elif self.attack_troop_counter >= src.troops - 1:
+            self.game.write_to_log("You must leave at least one troop behind.")
 
     def initiate_attack(self):
         if self.moving_in:
@@ -295,10 +333,13 @@ class PlayingOverlay:
         territory = self.selected_src
 
         if territory is None:
+            self.game.write_to_log("Select a source territory first.")
             return
 
         if self.fortify_troop_counter < territory.troops - 1:
             self.fortify_troop_counter += 1
+        else:
+            self.game.write_to_log("You must leave at least one troop behind.")
 
     def fortify_troops(self):
         if self.on_fortify is not None:
@@ -495,6 +536,39 @@ class PlayingOverlay:
                     font_color=constants.TEXT_COLOR
                 )
 
+    def get_phase_instructions(self):
+        if self.game.phase == "deploy":
+            if self.game.current_player.reinforcements == 0:
+                return "Deployment complete! End phase."
+            elif self.selected_src is None:
+                return "Select a friendly territory."
+            elif self.deploy_troop_counter == 0:
+                return "Choose how many troops to deploy."
+            else:
+                return "Confirm your deployment."
+
+        elif self.game.phase == "attack":
+            if self.moving_in:
+                return "Territory captured! Choose troops to move in."
+            elif self.selected_src is None:
+                return "Select a territory with at least 2 troops."
+            elif self.selected_dst is None:
+                return "Select an adjacent enemy territory."
+            else:
+                return "Choose your dice and initiate attack."
+
+        elif self.game.phase == "fortify":
+            if self.selected_src is None:
+                return "Select a territory to move troops from."
+            elif self.selected_dst is None:
+                return "Select a connected friendly territory."
+            elif self.fortify_troop_counter == 0:
+                return "Choose how many troops to move."
+            else:
+                return "Confirm your troop movement."
+
+        return ""
+
     def draw_deploy(self, player, selected_territory=None):
         # Background rectangle
         background_rect = pygame.Rect(
@@ -534,12 +608,12 @@ class PlayingOverlay:
             font_size=30,
             font_color=constants.TEXT_COLOR_LIGHT
         )
-        # Player Name
+        # Instructions
         self.draw_text(
-            message=f"{player.name}'s turn.",
+            message=self.get_phase_instructions(),
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 60,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR_LIGHT
         )
         # Troops available text
@@ -648,12 +722,12 @@ class PlayingOverlay:
             font_size=30,
             font_color=constants.TEXT_COLOR_LIGHT
         )
-        # Player name
+        # Instructions
         self.draw_text(
-            message=f"{player.name}'s turn.",
+            message=self.get_phase_instructions(),
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 60,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR_LIGHT
         )
         # "Attacking from" text
@@ -778,12 +852,12 @@ class PlayingOverlay:
             font_size=30,
             font_color=constants.TEXT_COLOR_LIGHT
         )
-        # Player name
+        # Instructions
         self.draw_text(
-            message=f"{player.name}'s turn.",
+            message=self.get_phase_instructions(),
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 60,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR_LIGHT
         )
         # "Moving from" text
