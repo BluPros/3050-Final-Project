@@ -33,7 +33,7 @@ class PlayingScreen(Screen):
             on_fortify=self.fortify_troops,
             on_attack=self.initiate_attack,
             on_cards=self.show_cards)
-        
+
 
         self.widgets = self.playing_overlay.widgets
         self.deploy_widgets = self.playing_overlay.deploy_widgets
@@ -67,7 +67,7 @@ class PlayingScreen(Screen):
         self.bot_max_attacks = 30
 
 
-    def configure_game(self, player_settings):
+    def configure_game(self, player_settings, randomized_assignment=False):
         # Create a Game object for every new match
         self.game = Game()
 
@@ -88,6 +88,9 @@ class PlayingScreen(Screen):
         if not self.game.start_setup():
             raise ValueError("Game requires 3-6 players.")
 
+        if randomized_assignment:
+            self.game.randomly_assign_territories()
+
         # Update the existing overlay to use the new game
         self.playing_overlay.game = self.game
 
@@ -99,6 +102,7 @@ class PlayingScreen(Screen):
         self.cards_popup.game = self.game
         self.cards_popup.hide()
         self.playing_overlay.clear_selection()
+        self.playing_overlay.log_scroll_offset = 0
         self.playing_overlay.map_limbo = False
 
         # Assign positions to the players cards
@@ -166,6 +170,8 @@ class PlayingScreen(Screen):
 
             if handled:
                 return
+        if self.playing_overlay.handle_game_log_scroll(event):
+            return
 
         # Test for end screen: Force Player 1 to win
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F9:
@@ -260,10 +266,19 @@ class PlayingScreen(Screen):
                     self.map_screen.hovered_territory
                 )
             case "setup_place":
+                hovered_territory = self.map_screen.hovered_territory
+                current_player = self.game.current_player
+
+                if hovered_territory is not None and (
+                    current_player is None
+                    or hovered_territory.owner_id != current_player.player_id
+                ):
+                    hovered_territory = None
+
                 self.playing_overlay.draw_setup(
-                    self.game.current_player,
+                    current_player,
                     "Reinforce",
-                    self.map_screen.hovered_territory
+                    hovered_territory
                 )
             case "deploy":
                 self.playing_overlay.draw_deploy(
@@ -284,6 +299,8 @@ class PlayingScreen(Screen):
                     self.playing_overlay.selected_src,
                     self.playing_overlay.selected_dst
                 )
+
+        self.playing_overlay.draw_game_log(surface)
 
         # Draw popup after the game
         self.cards_popup.surface = surface

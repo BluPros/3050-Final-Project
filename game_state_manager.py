@@ -35,13 +35,12 @@ class GameStateManager:
         self.previous_screen = None
         self.current_screen.on_enter()
 
-    def start_configured_game(self, player_settings):
-        """Starts a game with the given player settings
-        player_settings: a dictionary containing the configuration for the players in the game"""
+    def start_configured_game(self, player_settings, randomized_assignment=False):
         current_playing_screen = self.screens["playing"]
-
-        current_playing_screen.configure_game(player_settings)
-
+        current_playing_screen.configure_game(
+            player_settings,
+            randomized_assignment=randomized_assignment
+        )
         self.change_screen("playing")
 
     def resume_or_new_game(self):

@@ -61,12 +61,23 @@ class Game:
         # Remaining armies for each player during setup
         self.setup_armies = {}
 
+        # Log entries for debugging and tracking game events
+        self.log_entries = []
+        self.max_log_entries = 200
+
     def reject(self, message):
         """Too many of the same annoying pattern, this is one line instead of 2,
         idk if this will actually save me time but I am annoyed so idc"""
         print(message)
         self.write_to_log(message)
         return False
+
+    def write_to_log(self, message):
+        """Add a gameplay message and keep the log bounded in size."""
+        self.log_entries.append(str(message))
+
+        if len(self.log_entries) > self.max_log_entries:
+            del self.log_entries[:-self.max_log_entries]
 
     @property
     def current_player(self):
@@ -126,6 +137,8 @@ class Game:
             troops=1
         )
 
+        self.write_to_log(f"{player.name} claimed {territory_name}.")
+
         # One starting army has now been used
         self.setup_armies[player.player_id] -= 1
 
@@ -179,6 +192,7 @@ class Game:
 
         # Subtract one from the player's remaining armies
         self.setup_armies[player.player_id] -= 1
+        self.write_to_log(f"{player.name} reinforced {territory_name} with 1 troop.")
 
         # Check whether all players have finished placing armies
         all_placed = all(
@@ -264,6 +278,28 @@ class Game:
 
         return True
 
+    def randomly_assign_territories(self):
+        """Randomly distribute territories."""
+        if self.phase != "setup_claim" or not self.players:
+            return False
+
+        territory_names = list(self.territories)
+        random.shuffle(territory_names)
+
+        for index, territory_name in enumerate(territory_names):
+            player = self.players[index % len(self.players)]
+            self.assign_territory(
+                territory_name,
+                player.player_id,
+                troops=1
+            )
+            self.setup_armies[player.player_id] -= 1
+
+        self.current_player_index = 0
+        self.phase = "setup_place"
+        self.write_to_log("Territories were randomly assigned to all players.")
+        return True
+
     def next_phase(self):
         """Advances the game to the next phase, handling the transition between
         deploy, attack, and fortify phases."""
@@ -282,10 +318,12 @@ class Game:
             if self.current_player.reinforcements > 0:
                 return self.reject("Deploy all reinforcements before advancing.")
             self.phase = "attack"
+            self.write_to_log(f"{self.current_player.name} entered the Attack phase.")
 
         # Battle → Capture territories
         elif self.phase == "attack":
             self.phase = "fortify"
+            self.write_to_log(f"{self.current_player.name} entered the Fortify phase.")
 
         # Move troops → End turn → Draw earned card
         elif self.phase == "fortify":
@@ -308,7 +346,13 @@ class Game:
         self.last_attack = None
 
         player = self.current_player
-        player.add_reinforcements(self.allocate_troops(player.player_id))
+
+        reinforcement_count = self.allocate_troops(player.player_id)
+        player.add_reinforcements(reinforcement_count)
+        self.write_to_log(
+            f"{player.name}'s turn started with "
+            f"{reinforcement_count} reinforcements."
+        )
 
     def end_turn(self):
         """Ends the current player's turn, advancing to the next player"""
@@ -426,6 +470,10 @@ class Game:
             return self.reject("not enough reinforcements")
 
         self.territories[territory_name].add_troops(count)
+        self.write_to_log(
+            f"{player.name} deployed {count} troops to {territory_name}."
+        )
+
         return True
 
 
@@ -456,6 +504,12 @@ class Game:
         source.remove_troops(count)
         destination.add_troops(count)
         self.fortified_this_turn = True
+
+        self.write_to_log(
+            f"{player.name} moved {count} troops from {src_territory} "
+            f"to {dest_territory}."
+        )
+
         return True
 
     def verify_attack(self, attacking_territory, defending_territory, num_attacking):
@@ -534,6 +588,13 @@ class Game:
             "conquered": conquered
         }
 
+        player = self.current_player
+        self.write_to_log(
+            f"{player.name} attacked {defending_territory} from "
+            f"{attacking_territory}: attacker lost {dead_attack}; "
+            f"defender lost {dead_defence}."
+        )
+
         if conquered:
             self.pending_conquest = {
                 "source": attacking_territory,
@@ -565,6 +626,9 @@ class Game:
         self.mark_territory_captured()
         src.remove_troops(count)
         self.change_territory_owner(dst_name, player.player_id, count)
+        self.write_to_log(
+            f"{player.name} captured {dst_name} and moved in {count} troops."
+        )
 
         self.pending_conquest = None
 
@@ -652,6 +716,7 @@ class Game:
 
         player.cards.append(card)
         self.card_drawn_this_turn = True
+        self.write_to_log(f"{player.name} drew a Risk card.")
 
         return card
 
@@ -733,6 +798,7 @@ class Game:
             elif eligible_territories:
                 selected_bonus_territory = eligible_territories[0]
 
+
         armies = trade_value(self.card_trades)
 
         # Remove the traded cards from the player's hand.
@@ -755,6 +821,17 @@ class Game:
 
             self.territory_bonus_used = True
             bonus_armies = 2
+
+        trade_message = (
+            f"{player.name} traded 3 cards for {armies} reinforcements."
+        )
+
+        if selected_bonus_territory is not None:
+            trade_message += (
+                f" {selected_bonus_territory} received 2 bonus troops."
+            )
+
+        self.write_to_log(trade_message)
 
         return {
             "reinforcements": armies,

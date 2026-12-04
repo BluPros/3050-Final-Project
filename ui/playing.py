@@ -23,6 +23,7 @@ class PlayingOverlay:
         self.on_cards = on_cards
         self.players = []
         self.widgets = []
+        self.log_scroll_offset = 0
         self.deploy_widgets = []
         self.deploy_troop_counter = 0
         self.attack_widgets = []
@@ -106,7 +107,7 @@ class PlayingOverlay:
 
             # Cards Menu Button
             Button(
-                    self.surface, 810, 510, 180, 147,
+                    self.surface, constants.BANNER_X_LEFT + 210, 10, 80, 40,
                     text="Cards",
                     onClick=self.show_cards,
                     inactiveColour=constants.BUTTON_COLOR,
@@ -388,14 +389,16 @@ class PlayingOverlay:
                     constants.BANNER_HEIGHT - 10
                 )
                 pygame.draw.rect(surface, constants.FORTIFY_COLOR, fortify_rect)
+
         # Current player name
         self.draw_text(
             message=self.game.current_player.name,
-            x=constants.BANNER_X_LEFT + constants.BANNER_WIDTH // 4,
+            x=constants.BANNER_X_LEFT + 90,
             y=constants.BANNER_Y_TOP + constants.BANNER_HEIGHT // 2,
-            font_size=20,
+            font_size=18,
             font_color=constants.TEXT_COLOR,
             )
+
         # Deploy, Attack, Fortify text
         self.draw_text(
             message="Deploy",
@@ -419,6 +422,7 @@ class PlayingOverlay:
             font_color=constants.TEXT_COLOR,
         )
 
+
     def draw_text(self, message, x, y, font_size, font_color=constants.TEXT_COLOR):
         # Make font object
         font = pygame.font.SysFont(constants.FONT_STYLE, font_size)
@@ -428,6 +432,106 @@ class PlayingOverlay:
         text_rect = text.get_rect(center=(x, y))
         self.surface.blit(text, text_rect)
 
+    @staticmethod
+    def _wrap_log_message(message, font, max_width):
+        """Wrap one log entry so it fits inside the log panel."""
+        words = str(message).split()
+        wrapped = []
+        current_line = ""
+
+        for word in words:
+            candidate = f"{current_line} {word}".strip()
+
+            if current_line and font.size(candidate)[0] > max_width:
+                wrapped.append(current_line)
+                current_line = word
+            else:
+                current_line = candidate
+
+        if current_line:
+            wrapped.append(current_line)
+
+        return wrapped
+
+    def handle_game_log_scroll(self, event):
+        """Scroll the log only while the pointer is over its panel."""
+        log_rect = pygame.Rect(
+            constants.PANEL_X_LEFT, 500, constants.PANEL_WIDTH, 210
+        )
+
+        if event.type == pygame.MOUSEWHEEL:
+            mouse_pos = pygame.mouse.get_pos()
+            scroll_amount = event.y
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (4, 5):
+            mouse_pos = event.pos
+            scroll_amount = 1 if event.button == 4 else -1
+        else:
+            return False
+
+        if not log_rect.collidepoint(mouse_pos):
+            return False
+
+        self.log_scroll_offset = max(
+            0, self.log_scroll_offset + scroll_amount
+        )
+        return True
+
+    def draw_game_log(self, surface):
+        """Draw game messages in a clipped, scrollable panel."""
+        log_rect = pygame.Rect(
+            constants.PANEL_X_LEFT, 500, constants.PANEL_WIDTH, 210
+        )
+
+        pygame.draw.rect(surface, constants.WHITE, log_rect, border_radius=8)
+
+        pygame.draw.rect(
+            surface, constants.BUTTON_COLOR, log_rect, 2, border_radius=8
+        )
+
+        title_font = pygame.font.SysFont(constants.FONT_STYLE, 20)
+        title = title_font.render("Game Log", True, constants.TEXT_COLOR)
+        surface.blit(
+            title,
+            title.get_rect(center=(log_rect.centerx, log_rect.y + 18))
+        )
+
+        font = pygame.font.SysFont(constants.FONT_STYLE, 16)
+        line_height = 19
+        max_width = log_rect.width - 28
+        lines = []
+
+        for entry in self.game.log_entries:
+            lines.extend(self._wrap_log_message(entry, font, max_width))
+
+        visible_line_count = (log_rect.height - 48) // line_height
+        max_offset = max(0, len(lines) - visible_line_count)
+        self.log_scroll_offset = min(self.log_scroll_offset, max_offset)
+
+        end = len(lines) - self.log_scroll_offset
+        start = max(0, end - visible_line_count)
+        visible_lines = lines[start:end]
+
+        content_rect = pygame.Rect(
+            log_rect.x + 12,
+            log_rect.y + 36,
+            log_rect.width - 24,
+            log_rect.height - 48,
+        )
+
+        old_clip = surface.get_clip()
+        surface.set_clip(content_rect)
+
+        if not visible_lines:
+            visible_lines = ["Actions will appear here."]
+
+        for index, line in enumerate(visible_lines):
+            rendered = font.render(line, True, constants.TEXT_COLOR)
+            surface.blit(
+                rendered,
+                (content_rect.x, content_rect.y + index * line_height),
+            )
+
+        surface.set_clip(old_clip)
 
     def draw_setup(self, player, step, hover_territory=None):
         # Background Rectangle
@@ -796,9 +900,13 @@ class PlayingOverlay:
                 font_size=20,
                 font_color=constants.TEXT_COLOR
             )
+
         # "Attacking troops" text
+        troop_counter_label = (
+            "Troops to Move In" if self.moving_in else "Attacking Troops"
+        )
         self.draw_text(
-            message="Attacking Troops",
+            message=troop_counter_label,
             x=constants.PANEL_X_CENTER,
             y=constants.PANEL_Y_TOP + 310,
             font_size=20,

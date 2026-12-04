@@ -1,7 +1,0 @@
-game,mode,outcome,turns,actions,neural_decisions
-1,training,loss,18,374,44
-2,training,loss,18,363,26
-3,training,loss,21,394,49
-4,training,loss,22,380,27
-1,evaluation,loss,27,399,13
-2,evaluation,loss,31,461,37

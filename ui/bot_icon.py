@@ -1,15 +1,21 @@
+
 import random
 
 import pygame
 
 from pygame_widgets.button import Button
+from pygame_widgets.textbox import TextBox
 
 from constants import (
+    GRAY,
     PLAYER_COLORS,
     BOT_ICON_COLOR,
     TEXT_COLOR,
     ICON_WIDTH,
-    ICON_HEIGHT
+    ICON_HEIGHT,
+    WHITE,
+    BLACK,
+    GRAY
 )
 
 BOT_NAMES = [
@@ -35,6 +41,7 @@ class BotIcon:
         self.left_color_button, self.right_color_button = self.create_color_buttons()
         self.name = self.generate_name(existing_names)
         self.difficulty_button = self.create_difficulty_button()
+        self.rgb_inputs = self.create_rgb_inputs()
         self.update_attributes()
 
     @staticmethod
@@ -56,8 +63,11 @@ class BotIcon:
         self.left_color_button.setY(self.y_center - 10)
         self.right_color_button.setX(self.x_center + 53)
         self.right_color_button.setY(self.y_center - 10)
-        self.difficulty_button.setX(self.x_center - 50)
+        self.difficulty_button.setX(self.x_center - 60)
         self.difficulty_button.setY(self.y_center + 76)
+        for index, rgb_input in enumerate(self.rgb_inputs):
+            rgb_input.setX(self.x_center - 56 + index * 39)
+            rgb_input.setY(self.y_center + 100)
 
     def create_color_buttons(self):
         left_button = Button(
@@ -98,8 +108,8 @@ class BotIcon:
         """Create the button used to change bot difficulty."""
         return Button(
             self.surface,
-            0, 0, 100, 20,
-            text=self.difficulty.capitalize(),
+            0, 0, 120, 20,
+            text=f"Difficulty: {self.difficulty.capitalize()}",
             fontSize=13,
             inactiveColour=(139, 99, 62),
             hoverColour=(169, 135, 91),
@@ -116,7 +126,7 @@ class BotIcon:
         self.difficulty = self.difficulties[self.difficulty_index]
 
         self.difficulty_button.setText(
-            self.difficulty.capitalize()
+            f"Difficulty: {self.difficulty.capitalize()}"
         )
 
     def draw(self, surface):
@@ -145,3 +155,40 @@ class BotIcon:
         color_box_y = self.y_center - 33
         color_box = pygame.Rect(color_box_x, color_box_y, 66, 66)
         pygame.draw.rect(surface, self.player_color, color_box)
+
+    def create_rgb_inputs(self):
+        inputs = []
+
+        for channel in ("R", "G", "B"):
+            rgb_input = TextBox(
+                self.surface,
+                0, 0, 34, 22,
+                isSubWidget=False,
+                colour=WHITE,
+                textColour=BLACK,
+                font=pygame.font.SysFont("georgia", 10),
+                onTextChanged=self.update_custom_color,
+                fontSize=12,
+                placeholderText=channel,
+                placeholderColor=GRAY,
+            )
+            rgb_input.hide()
+            inputs.append(rgb_input)
+
+        return inputs
+
+    def update_custom_color(self):
+        try:
+            color = tuple(
+                int(field.getText().strip())
+                for field in self.rgb_inputs
+            )
+        except ValueError:
+            return
+
+        if all(0 <= value <= 255 for value in color):
+            self.player_color = color
+
+    def set_rgb_fields(self, color):
+        for rgb_input, value in zip(self.rgb_inputs, color):
+            rgb_input.setText(str(value))

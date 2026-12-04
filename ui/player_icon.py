@@ -22,6 +22,7 @@ class PlayerIcon:
         self.player_color = PLAYER_COLORS[self.color_index]
         self.left_color_button, self.right_color_button = self.create_color_buttons()
         self.name_input = self.create_name_input()
+        self.rgb_inputs = self.create_rgb_inputs()
         self.update_attributes()
 
     def update_attributes(self):
@@ -30,9 +31,14 @@ class PlayerIcon:
         self.left_color_button.setY(self.y_center - 10)
         self.right_color_button.setX(self.x_center + 53)
         self.right_color_button.setY(self.y_center - 10)
+
         # Update name_input box position
         self.name_input.setX(self.x_center - 85)
         self.name_input.setY(self.y_center + 55)
+
+        for index, rgb_input in enumerate(self.rgb_inputs):
+            rgb_input.setX(self.x_center - 56 + index * 39)
+            rgb_input.setY(self.y_center + 100)
 
     def create_color_buttons(self):
         left_button = Button(
@@ -82,6 +88,7 @@ class PlayerIcon:
             placeholderText="Enter Name",
             placeholderColor=GRAY
         )
+
         return name_input
 
     def validate_text(self):
@@ -113,3 +120,41 @@ class PlayerIcon:
         pygame.draw.rect(surface, self.player_color, color_box)
         # Got to add the images still
         surface.blit(text_surface, text_rect)
+
+    def create_rgb_inputs(self):
+        inputs = []
+
+        for channel in ("R", "G", "B"):
+            rgb_input = TextBox(
+                self.surface,
+                0, 0, 34, 22,
+                isSubWidget=False,
+                colour=WHITE,
+                textColour=BLACK,
+                font=pygame.font.SysFont("georgia", 10),
+                onTextChanged=self.update_custom_color,
+                fontSize=12,
+                placeholderText=channel,
+                placeholderColor=GRAY,
+            )
+            rgb_input.hide()
+            inputs.append(rgb_input)
+
+        return inputs
+
+    def update_custom_color(self):
+        try:
+            color = tuple(
+                int(field.getText().strip())
+                for field in self.rgb_inputs
+            )
+        except ValueError:
+            return
+
+        if all(0 <= value <= 255 for value in color):
+            self.player_color = color
+
+    def set_rgb_fields(self, color):
+        for rgb_input, value in zip(self.rgb_inputs, color):
+            rgb_input.setText(str(value))
+

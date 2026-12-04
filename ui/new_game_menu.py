@@ -25,6 +25,8 @@ class NewGameMenu:
         self.on_start = on_start
         self.players = []
         self.bots = []
+        self.randomized_assignment = False
+        self.custom_rgb_enabled = False
         self.widgets = self.create_widgets()
         self.hide_widgets()
         self.error_popup = ErrorPopUp(
@@ -37,6 +39,26 @@ class NewGameMenu:
         )
 
     def create_widgets(self):
+        self.randomized_assignment_button = Button(
+            self.surface, 500, 530, 280, 32,
+            text="Random Territory Assignment: Off",
+            onClick=self.toggle_randomized_assignment,
+            inactiveColour=BUTTON_COLOR,
+            pressedColour=WHITE,
+            hoverColour=BUTTON_HOVER_COLOR,
+            fontSize=14,
+        )
+
+        self.custom_rgb_button = Button(
+            self.surface, 500, 570, 280, 32,
+            text="Custom RGB (R, G, B): Off",
+            onClick=self.toggle_custom_rgb,
+            inactiveColour=BUTTON_COLOR,
+            pressedColour=WHITE,
+            hoverColour=BUTTON_HOVER_COLOR,
+            fontSize=14,
+        )
+
         buttons = [
             # remove player button
             Button(self.surface, 220, 220, 40, 40,
@@ -73,7 +95,9 @@ class NewGameMenu:
                    text="Confirm", onClick=self.confirm,
                    inactiveColour=BUTTON_COLOR,
                     pressedColour=WHITE,
-                    hoverColour=BUTTON_HOVER_COLOR)
+                    hoverColour=BUTTON_HOVER_COLOR),
+            self.randomized_assignment_button,
+            self.custom_rgb_button,
         ]
         return buttons
 
@@ -85,19 +109,22 @@ class NewGameMenu:
             icon.left_color_button.hide()
             icon.right_color_button.hide()
 
+            for rgb_input in icon.rgb_inputs:
+                rgb_input.hide()
+
         for bot in self.bots:
             bot.difficulty_button.hide()
 
         for player in self.players:
             player.name_input.hide()
 
+
     def show_widgets(self):
         for widget in self.widgets:
             widget.show()
 
         for icon in self.players + self.bots:
-            icon.left_color_button.show()
-            icon.right_color_button.show()
+            self.set_icon_color_controls(icon)
 
         for bot in self.bots:
             bot.difficulty_button.show()
@@ -112,6 +139,58 @@ class NewGameMenu:
     def show_confirmation_popup(self, message):
         self.hide_widgets()
         self.confirmation_popup.show(message, self.start_game)
+
+    def set_icon_color_controls(self, icon):
+        if self.custom_rgb_enabled:
+            icon.left_color_button.hide()
+            icon.right_color_button.hide()
+            for rgb_input in icon.rgb_inputs:
+                rgb_input.show()
+        else:
+            icon.left_color_button.show()
+            icon.right_color_button.show()
+            for rgb_input in icon.rgb_inputs:
+                rgb_input.hide()
+
+    def toggle_randomized_assignment(self):
+        self.randomized_assignment = not self.randomized_assignment
+        state = "On" if self.randomized_assignment else "Off"
+        self.randomized_assignment_button.setText(
+            f"Random Territory Assignment: {state}"
+        )
+
+    def toggle_custom_rgb(self):
+        self.custom_rgb_enabled = not self.custom_rgb_enabled
+        state = "On" if self.custom_rgb_enabled else "Off"
+        self.custom_rgb_button.setText(f"Custom RGB (R, G, B): {state}")
+
+        for icon in self.players + self.bots:
+            if self.custom_rgb_enabled:
+                icon.set_rgb_fields(icon.player_color)
+            self.set_icon_color_controls(icon)
+
+    def apply_custom_rgb(self):
+        custom_colors = []
+
+        for index, icon in enumerate(self.players + self.bots, start=1):
+            raw_values = [field.getText().strip() for field in icon.rgb_inputs]
+
+            if any(not value.isdigit() for value in raw_values):
+                return (
+                    f"Enter a whole number from 0 to 255 for each RGB value "
+                    f"on player or bot {index}."
+                )
+
+            color = tuple(int(value) for value in raw_values)
+            if any(value > 255 for value in color):
+                return f"RGB values for player or bot {index} must be 0-255."
+
+            custom_colors.append(color)
+
+        for icon, color in zip(self.players + self.bots, custom_colors):
+            icon.player_color = color
+
+        return None
 
     # gives new players distinct colors instead of just using red as before
     def choose_unused_color(self, new_icon):
@@ -132,6 +211,9 @@ class NewGameMenu:
             player = PlayerIcon(surface)
             self.choose_unused_color(player)
             self.players.append(player)
+            if self.custom_rgb_enabled:
+                player.set_rgb_fields(player.player_color)
+            self.set_icon_color_controls(player)
         # Reset all player coordinates and draw them
         self.reconfigure_players()
 
@@ -156,6 +238,9 @@ class NewGameMenu:
             bot = BotIcon(surface, existing_names)
             self.choose_unused_color(bot)
             self.bots.append(bot)
+            if self.custom_rgb_enabled:
+                bot.set_rgb_fields(bot.player_color)
+            self.set_icon_color_controls(bot)
             bot.difficulty_button.show()
 
         self.reconfigure_players()
@@ -233,6 +318,11 @@ class NewGameMenu:
         error_message = ""
         # Validating bot and player counts
         total_players = len(self.players) + len(self.bots)
+        if self.custom_rgb_enabled:
+            error_message = self.apply_custom_rgb() or ""
+            if error_message:
+                self.show_error_popup(error_message)
+                return
 
         if not (
             constants.MIN_PLAYERS <= total_players <= constants.MAX_PLAYERS
@@ -281,8 +371,7 @@ class NewGameMenu:
             widget.show()
         icons = self.players + self.bots
         for icon in icons:
-            icon.right_color_button.show()
-            icon.left_color_button.show()
+            self.set_icon_color_controls(icon)
         for player in self.players:
             player.name_input.show()
         for bot in self.bots:
@@ -306,5 +395,12 @@ class NewGameMenu:
                 "is_bot": True,
                 "difficulty": bot.difficulty,
             })
+        if self.custom_rgb_enabled:
+            for icon in self.players + self.bots:
+                icon.set_rgb_fields(icon.player_color)
+                self.set_icon_color_controls(icon)
 
-        self.on_start(player_settings)
+        self.on_start(
+            player_settings,
+            randomized_assignment=self.randomized_assignment
+        )

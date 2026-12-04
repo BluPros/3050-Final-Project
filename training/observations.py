@@ -1,4 +1,6 @@
-from data.map_data import territories as map_territories
+from data.map_data import (
+    territories as map_territories, continents as map_continents
+)
 
 
 TERRITORY_NAMES = tuple(map_territories)
@@ -7,8 +9,17 @@ TERRITORY_INDEX = {
     for index, name in enumerate(TERRITORY_NAMES)
 }
 
-FEATURES_PER_TERRITORY = 5
-OBSERVATION_SIZE = len(TERRITORY_NAMES) * FEATURES_PER_TERRITORY
+CONTINENT_NAMES = tuple(map_continents)
+
+# 9 VALUES PER TERRITORY:
+FEATURES_PER_TERRITORY = 9
+
+# THREE PLAYER SELF PLAY GOING TO HAVE 3 GLOBAL
+# VALUES FOR EACH PLATER AND ONE CONTINENT OWNERSHIP VALUE
+# PER PLAYER PER CONTINENT
+GLOBAL_FEATURES = 3 * 3 + len(CONTINENT_NAMES) * 3
+
+OBSERVATION_SIZE = len(TERRITORY_NAMES) * FEATURES_PER_TERRITORY + GLOBAL_FEATURES
 
 ACTION_SIZE = len(TERRITORY_NAMES) * 2 + 4
 
@@ -16,30 +27,94 @@ ACTION_SIZE = len(TERRITORY_NAMES) * 2 + 4
 def encode_board(game):
     """Return a fixed-size observation of the current board."""
     player_id = game.current_player.player_id
+    opponents = [
+        player.player_id
+        for player in game.players
+        if player.player_id != player_id
+    ]
+
+    if len(opponents) != 2:
+        raise ValueError("Observation requires exactly two opponents.")
+
+    player_order = [player_id] + opponents
     observation = []
 
     for name in TERRITORY_NAMES:
         territory = game.territories[name]
 
-        is_owned = float(territory.owner_id == player_id)
-        is_enemy = float(
-            territory.owner_id is not None
-            and territory.owner_id != player_id
-        )
+        ownership = [
+            float(territory.owner_id == pid)
+            for pid in player_order
+        ]
 
-        enemy_neighbors = sum(
-            game.territories[neighbor].owner_id != player_id
+        ownership.append(float(territory.owner_id is None))
+
+        neighbors = [
+            game.territories[neighbor]
             for neighbor in territory.neighbors
+        ]
+
+        enemy_neighbors = [
+            neighbor for neighbor in neighbors
+            if neighbor.owner_id is not None and neighbor.owner_id != player_id
+        ]
+
+        friendly_neighbors = [
+            neighbor for neighbor in neighbors
+            if neighbor.owner_id == player_id
+        ]
+
+        degree = max(len(neighbors), 1)
+
+        # Going to try using bounded values so exceedingly long games
+        # with large armies don't cause issues with the model.
+        troops = min(max(territory.troops, 0), 100)
+
+        enemy_troops = sum(
+            neighbor.troops for neighbor in enemy_neighbors
         )
 
-        observation.extend([
-            is_owned,
-            is_enemy,
-            min(territory.troops, 100) / 100.0,
-            enemy_neighbors / max(len(territory.neighbors), 1),
-            min(len(territory.neighbors), 6) / 6.0
+        friendly_troops = sum(
+            neighbor.troops for neighbor in friendly_neighbors
+        )
+
+        observation.extend(ownership + [
+            troops / 100.0,
+            len(enemy_neighbors) / degree,
+            min(enemy_troops, 200) / 200.0,
+            min(friendly_troops, 200) / 200.0,
+            min(len(neighbors), 6) / 6.0,
         ])
 
+    total_territories = len(TERRITORY_NAMES)
+    total_armies = max(
+        sum(territory.troops for territory in game.territories.values()), 1
+    )
+
+    for pid in player_order:
+        owned = [territory for territory in game.territories.values() if territory.owner_id == pid]
+
+        army_count = sum(territory.troops for territory in owned)
+
+        player = game.get_player(pid)
+
+        observation.extend([
+            len(owned) / total_territories,
+            army_count / total_armies,
+            min(len(player.cards), 10) / 10.0,
+        ])
+    for continent_name in CONTINENT_NAMES:
+        continent = map_continents[continent_name]
+        names = continent.territories
+        size = max(len(names), 1)
+
+        for pid in player_order:
+            controlled = sum(
+                game.territories[name].owner_id == pid
+                for name in names
+            )
+            observation.append(controlled / size)
+    assert len(observation) == OBSERVATION_SIZE, f"Expected observation size {OBSERVATION_SIZE}, got {len(observation)}"
     return observation
 
 
