@@ -43,14 +43,14 @@ def create_self_play_game(learner, opponents, learner_seat):
     opponent_index = 0
 
     for seat, player in enumerate(game.players):
-        bot = NeuralBot()
 
         if seat == learner_seat:
-            bot.policy = learner
+            assigned_policy = learner
         else:
-            bot.policy = opponents[opponent_index]
+            assigned_policy = opponents[opponent_index]
             opponent_index += 1
 
+        bot = NeuralBot(policy=assigned_policy)
         bots[player.player_id] = bot
 
     learner_id = game.players[learner_seat].player_id
@@ -125,10 +125,12 @@ def play_self_play_game(learner, snapshots, game_number,
         for player in game.players
     )
 
-    if game.winner_id is not None:
-        stop_reason = "victory"
+    if game.winner_id == learner_id:
+        stop_reason = "learner_victory"
     elif learner_player.eliminated or (game.game_started and learner_territories == 0):
         stop_reason = "learner_eliminated"
+    elif game.winner_id is not None:
+        stop_reason = "opponent_victory"
     elif turns >= MAX_TURNS:
         stop_reason = "turn_limit"
     elif actions >= MAX_ACTIONS:

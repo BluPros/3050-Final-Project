@@ -11,6 +11,8 @@ class NeuralBot:
         self.heuristic = BotAI(difficulty="hard")
         self.policy = policy if policy is not None else NeuralPolicy()
         self.attack_decisions = 0
+        self.attack_attempts = 0
+        self.attack_stops = 0
         self.last_attack = None
 
     def choose_deployment(self, game):
@@ -21,6 +23,11 @@ class NeuralBot:
         """Use the neural network to choose an attack."""
         self.attack_decisions += 1
         self.last_attack = self.policy.choose_attack(game)
+
+        if self.last_attack is None:
+            self.attack_stops += 1
+        else:
+            self.attack_attempts += 1
         return self.last_attack
 
     def choose_move_in(self, game):

@@ -63,7 +63,7 @@ class NeuralPolicy:
         board_features = encode_board(game)
 
         features = [
-            board_features + encode_action(action)
+            board_features + encode_action(action, game)
             for action in actions
         ]
 
@@ -86,7 +86,7 @@ class NeuralPolicy:
         board_features = encode_board(game)
 
         features = [
-            board_features + encode_action(action)
+            board_features + encode_action(action, game)
             for action in actions
         ]
 
