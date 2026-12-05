@@ -563,6 +563,10 @@ class PlayingScreen(Screen):
         if successful_deployment:
             self.playing_overlay.clear_selection()
 
+            if self.game.current_player.reinforcements == 0:
+                if not self.game.must_redeem_cards():
+                    self.advance_phase()
+
     def initiate_attack(self):
 
         src = self.playing_overlay.selected_src
@@ -630,6 +634,7 @@ class PlayingScreen(Screen):
 
         if successful_fortify:
             self.playing_overlay.clear_selection()
+            self.advance_phase()
 
     # Opens the current player's cards
     def show_cards(self):
