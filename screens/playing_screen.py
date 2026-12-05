@@ -255,8 +255,19 @@ class PlayingScreen(Screen):
         self.map_screen.draw(surface)
         # Draw the overlay
         self.playing_overlay.draw(surface)
+        # Draw the player icons
         for player in self.game.players:
-            player.draw(surface)
+            troop_count = sum(
+                territory.troops
+                for territory in self.game.territories.values()
+                if territory.owner_id == player.player_id
+            )
+
+            player.draw(
+                surface,
+                active=player is self.game.current_player,
+                troop_count=troop_count
+            )
         # Draw the phase panel
         match self.game.phase:
             case "setup_claim":
