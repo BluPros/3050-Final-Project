@@ -50,6 +50,26 @@ def create_deployment_model():
     ])
 
 
+def balance_attack_logits(logits):
+    """Balance stop versus attack regardless of action count."""
+    if logits.shape[0] is not None and logits.shape[0] <= 1:
+        return logits
+
+    attack_count = tf.cast(
+        tf.shape(logits)[0] - 1,
+        tf.float32
+    )
+
+    adjusted_stop = logits[0:1] + tf.math.log(
+        attack_count
+    )
+
+    return tf.concat(
+        [adjusted_stop, logits[1:]],
+        axis=0
+    )
+
+
 class NeuralPolicy:
     """Use the neural network to score legal Risk attacks."""
 
@@ -113,6 +133,20 @@ class NeuralPolicy:
 
         inputs = tf.convert_to_tensor(features, dtype=tf.float32)
         scores = tf.squeeze(self.model(inputs, training=False), axis=-1)
+        scores = balance_attack_logits(scores)
+
+        if len(actions) == 1:
+            choice = 0
+
+            if self.training:
+                self.attack_trajectory.append({
+                    "features": features,
+                    "chosen_index": choice,
+                    "action": None,
+                    "reward": 0.0,
+                })
+
+            return None
 
         # Defines a training and evaluation mode
         # crucial for the reinforcement learning training loop
@@ -124,7 +158,13 @@ class NeuralPolicy:
                 )[0, 0]
             )
         else:
-            choice = int(tf.argmax(scores).numpy())
+            stop_score = scores[0]
+            attack_score = tf.reduce_logsumexp(scores[1:])
+
+            if float(stop_score.numpy()) >= float(attack_score.numpy()):
+                choice = 0
+            else:
+                choice = int(tf.argmax(scores[1:]).numpy()) + 1
 
         # Record experiences only for the network that is learning
         if self.training:

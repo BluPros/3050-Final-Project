@@ -5,6 +5,7 @@ from collections import deque
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from typing import final
 
 import tensorflow as tf
 
@@ -13,8 +14,8 @@ from game.game_state import Game
 from game.bot_ai import BotAI
 from simulation import MAX_ACTIONS, MAX_TURNS, perform_action
 from training.neural_bot import NeuralBot
-from training.neural_policy import NeuralPolicy
-from training.observations import OBSERVATION_SIZE
+from training.neural_policy import NeuralPolicy, balance_attack_logits
+from training.observations import OBSERVATION_SIZE, encode_board
 
 SELF_PLAY_MAX_TURNS = 240
 MAX_STAGNANT_TURNS = 90
@@ -162,6 +163,11 @@ def play_self_play_game(learner, snapshots, game_number,
                 and actions < MAX_ACTIONS
             ):
                 previous_phase = game.phase
+                finishing_learner_conquest = (
+                    previous_phase == "attack"
+                    and game.current_player.player_id == learner_id
+                    and game.pending_conquest is not None
+                )
 
                 previous_attack_decisions = len(
                     learner.attack_trajectory
@@ -172,6 +178,12 @@ def play_self_play_game(learner, snapshots, game_number,
                     and game.current_player.player_id == learner_id
                     and game.pending_conquest is None
                 )
+
+                if learner_attacking and learner.attack_trajectory:
+                    learner.attack_trajectory[-1]["next_board"] = (
+                        encode_board(game, learner_id)
+                    )
+                    learner.attack_trajectory[-1]["has_next_decision"] = True
 
                 attack_count = perform_action(
                     game, bots, attack_count
@@ -195,6 +207,26 @@ def play_self_play_game(learner, snapshots, game_number,
 
                     learner.attack_trajectory[-1]["reward"] = combat_reward
 
+                if (
+                    learner_attacking
+                    and len(learner.attack_trajectory)
+                    > previous_attack_decisions
+                ):
+                    learner.attack_trajectory[-1]["next_board"] = (
+                        encode_board(game, learner_id)
+                    )
+
+
+                if (
+                    finishing_learner_conquest
+                    and learner.attack_trajectory
+                    and game.pending_conquest is None
+                ):
+                    learner.attack_trajectory[-1]["next_board"] = (
+                        encode_board(game, learner_id)
+                    )
+
+                    learner.attack_trajectory[-1]["conquest_completed"] = True
 
                 actions += 1
 
@@ -290,6 +322,16 @@ def play_self_play_game(learner, snapshots, game_number,
         outcome = "loss"
 
     # Ensure that only the model in the learner seat affects policy
+    terminated = (
+        game.winner_id is not None
+        or learner_player.eliminated
+        or learner_territories == 0
+    )
+
+    truncated = not terminated
+
+    final_board = encode_board(game, learner_id)
+
     attack_trajectory = list(learner.attack_trajectory)
     learner.attack_trajectory = []
 
@@ -319,6 +361,9 @@ def play_self_play_game(learner, snapshots, game_number,
         "seat": learner_seat + 1,
         "outcome": outcome,
         "reward": reward,
+        "terminated": terminated,
+        "truncated": truncated,
+        "final_board": final_board,
         "turns": turns,
         "actions": actions,
         "neural_decisions": bots[learner_id].attack_decisions,
@@ -336,6 +381,26 @@ def play_self_play_game(learner, snapshots, game_number,
     }
 
 
+def calculate_gae(
+    rewards,
+    values,
+    next_values,
+    dones,
+    gamma=0.99,
+    gae_lambda=0.95
+):
+    """Calculate advantages and value targets for a trajectory."""
+
+    if not (
+        len(rewards)
+        == len(values)
+        == len(next_values)
+        == len(dones)
+    ):
+        raise ValueError("GAE inputs must have equal lengths.")
+
+    advantages = [0.0] * len(rewards)
+    gae = 0.0
 
 def update_policy(policy, episodes):
     """
@@ -393,6 +458,7 @@ def update_policy(policy, episodes):
                     axis=-1
                 )
 
+                logits = balance_attack_logits(logits)
                 log_probs = tf.nn.log_softmax(logits)
 
                 chosen_log_prob = log_probs[

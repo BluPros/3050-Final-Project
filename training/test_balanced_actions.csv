@@ -1,0 +1,5 @@
+game,seat,outcome,reward,turns,actions,neural_decisions,winner_name,winner_seat,seat_1_decisions,seat_2_decisions,seat_3_decisions,stop_reason,learner_territories,remaining_players,opponent_types
+1,1,loss,-0.5,29,380,18,No winner,,18,0,0,learner_eliminated,0,2,easy+medium
+2,2,loss,-0.5,26,387,21,No winner,,0,21,0,learner_eliminated,0,2,easy+medium
+3,3,loss,-0.5,24,448,25,No winner,,0,0,25,learner_eliminated,0,2,medium+hard
+4,1,draw,-0.014285714285714284,240,1308,131,No winner,,131,153,146,turn_limit,16,3,neural+neural

@@ -27,9 +27,11 @@ TACTICAL_FEATURES = 6
 ACTION_SIZE = (len(TERRITORY_NAMES) * 2 + 4 + TACTICAL_FEATURES)
 
 
-def encode_board(game):
+def encode_board(game, player_id=None):
     """Return a fixed-size observation of the current board."""
-    player_id = game.current_player.player_id
+    if player_id is None:
+        player_id = game.current_player.player_id
+
     opponents = [
         player.player_id
         for player in game.players
@@ -145,10 +147,7 @@ def legal_attack_actions(game):
 
             max_dice = min(3, source.troops - 1)
 
-            for dice_count in range(1, max_dice + 1):
-                actions.append(
-                    (source.name, target.name, dice_count)
-                )
+            actions.append((source.name, target.name, max_dice))
 
     return actions
 
