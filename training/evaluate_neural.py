@@ -280,10 +280,28 @@ def main():
     policy = NeuralPolicy()
     policy.model.load_weights(str(weights))
 
+    deployment_weights = Path(
+        str(weights).replace(
+            ".weights.h5",
+            "_deployment.weights.h5"
+        )
+    )
+
+    if deployment_weights.is_file():
+        policy.deployment_model.load_weights(
+            str(deployment_weights)
+        )
+        print(f"Loaded deployment policy: {deployment_weights}")
+    else:
+        raise FileNotFoundError(
+            f"Deployment checkpoint not found: {deployment_weights}"
+        )
+
     # Disable training and exploration for evaluation
     policy.training = False
     policy.explore = False
-    policy.trajectory = []
+    policy.attack_trajectory = []
+    policy.deployment_trajectory = []
 
     print(f"Loaded Neural policy: {weights}")
 

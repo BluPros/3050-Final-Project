@@ -14,10 +14,29 @@ class NeuralBot:
         self.attack_attempts = 0
         self.attack_stops = 0
         self.last_attack = None
+        self.last_deployment = None
 
     def choose_deployment(self, game):
-        """Use Hard's deployment strategy."""
-        return self.heuristic.choose_deployment(game)
+        """Choose reinforcement placement using the neural policy."""
+
+        player = game.current_player
+
+        if player.reinforcements <= 0:
+            return None
+
+        territory_name = self.policy.choose_deployment(game)
+
+        if territory_name is not None:
+            self.last_deployment = {
+                "territory": territory_name,
+                "troops": player.reinforcements,
+            }
+
+        if territory_name is None:
+            return self.heuristic.choose_deployment(game)
+
+        return territory_name, player.reinforcements
+
 
     def choose_attack(self, game):
         """Use the neural network to choose an attack."""

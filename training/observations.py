@@ -153,6 +153,31 @@ def legal_attack_actions(game):
     return actions
 
 
+def legal_deployment_actions(game):
+    """Return territories where Neural can deploy troops."""
+    if game.phase != "deploy":
+        return []
+
+    player_id = game.current_player.player_id
+
+    return [
+        name
+        for name in TERRITORY_NAMES
+        if game.territories[name].owner_id == player_id
+    ]
+
+
+def encode_deployment_action(territory_name):
+    """Encode a reinforcement destination."""
+    values = [0.0] * len(TERRITORY_NAMES)
+
+    values[TERRITORY_INDEX[territory_name]] = 1.0
+
+    return values
+
+
+
+
 def encode_action(action, game=None):
     """Encode a candidate attack or the decision to stop."""
     values = [0.0] * ACTION_SIZE

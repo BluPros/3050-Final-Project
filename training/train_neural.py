@@ -44,7 +44,8 @@ def play_game(policy, max_decisions=48, train=True):
         "stops": 0,
     }
 
-    policy.trajectory = []
+    policy.attack_trajectory = []
+    policy.deployment_trajectory = []
     policy.training = train
 
     turns = 0
@@ -75,7 +76,7 @@ def play_game(policy, max_decisions=48, train=True):
                         name: territory.troops
                         for name, territory in game.territories.items()
                     }
-                    previous_decisions = len(policy.trajectory)
+                    previous_decisions = len(policy.attack_trajectory)
 
 
                 attack_count = perform_action(game, bots, attack_count)
@@ -129,8 +130,8 @@ def play_game(policy, max_decisions=48, train=True):
                 if captured:
                     reward += CAPTURE_REWARD
 
-                if train and len(policy.trajectory) > previous_decisions:
-                    policy.trajectory[-1]["reward"] = reward
+                if train and len(policy.attack_trajectory) > previous_decisions:
+                    policy.attack_trajectory[-1]["reward"] = reward
 
     finally:
         policy.training = False
@@ -151,7 +152,7 @@ def play_game(policy, max_decisions=48, train=True):
     running_return = terminal_reward
     experiences = []
 
-    for decision in reversed(policy.trajectory):
+    for decision in reversed(policy.attack_trajectory):
         running_return = decision["reward"] + GAMMA * running_return
 
         experiences.append(
@@ -170,7 +171,7 @@ def play_game(policy, max_decisions=48, train=True):
             experiences, max_decisions
         )
 
-    policy.trajectory = []
+    policy.attack_trajectory = []
 
     return {
         "trajectory": experiences,
