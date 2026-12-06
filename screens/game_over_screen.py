@@ -1,4 +1,7 @@
-# Game Over Screen for the game, displaying the winner and a main menu button.
+""" 
+Game Over Screen for the game, displaying the winner and a main menu button.
+"""
+
 import pygame
 import constants
 from screens.base_screen import Screen
@@ -36,10 +39,11 @@ class GameOverScreen(Screen):
         )
 
     def set_winner(self, winner):
-        # Save the winning Player object
+        """Save the winning Player object"""
         self.winner = winner
 
     def handle_event(self, event):
+        """Event functionality"""
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 if self.menu_button.collidepoint(event.pos):
@@ -50,6 +54,7 @@ class GameOverScreen(Screen):
                 self.manager.change_screen("menu")
 
     def draw(self, surface):
+        """Draw screen"""
         surface.fill(constants.BACKGROUND_COLOR)
         title_text = self.title_font.render(
             "GAME OVER",
