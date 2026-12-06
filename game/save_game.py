@@ -15,7 +15,8 @@ def can_save(game):
     )
 
 def save_game(game, path=DEFAULT_SAVE):
-    if not can_save(game): return False
+    if not can_save(game):
+        return False
 
     os.makedirs(os.path.dirname(path), exist_ok=True)
 
@@ -25,7 +26,7 @@ def save_game(game, path=DEFAULT_SAVE):
         json.dump(game.state_snapshot(), tmp)
 
     os.replace(tmp_path, path)
-    
+
     return True
 
 def delete_save():
