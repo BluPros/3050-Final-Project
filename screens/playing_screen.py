@@ -263,6 +263,10 @@ class PlayingScreen(Screen):
     def draw(self, surface):
         # Draw the background
         surface.fill(constants.BACKGROUND_COLOR)
+        self.map_screen.frozen_troops = (
+            self.playing_overlay.frozen_troops if self.playing_overlay.dice_rolling 
+            else {}
+        )
         # Draw the map
         self.map_screen.draw(surface)
         # Draw the overlay
