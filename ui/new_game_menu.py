@@ -337,6 +337,11 @@ class NewGameMenu:
             if player.name_input.getText().strip() == "":
                 error_message += f"Please enter a name for player {index + 1}.\n"
 
+        # Neural bot was trained on three players and expects 3 players
+        if len(self.players) + len(self.bots) != 3:
+            if any(bot.difficulty == "neural" for bot in self.bots):
+                error_message += "Neural mode requires exactly three players.\n"
+
         # Validate player colors
         current_selected_colors = []
         for icon in self.players + self.bots:

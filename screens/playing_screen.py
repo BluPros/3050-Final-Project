@@ -1,7 +1,7 @@
 import random
+import os
 
 import pygame
-
 import constants
 from game.save_game import save_game, delete_save
 from screens.base_screen import Screen
@@ -90,9 +90,29 @@ class PlayingScreen(Screen):
 
         self._attach_game()
 
+    def _create_bot(self, player):
+        """Create the selected controller for a bot player."""
+
+        if player.difficulty != "neural":
+            return BotAI(difficulty=player.difficulty)
+
+        if len(self.game.players) != 3:
+            self.game.write_to_log(
+                "Neural mode requires three players; using Hard instead."
+            )
+
+            return BotAI(difficulty="hard")
+
+        os.environ["RISK_EXTENDED_OBSERVATION"] = "1"
+
+        # Load TensorFlow only when neural gameplay is requested to increase preformance.
+        from training.neural_bot import GameplayNeuralBot
+
+        return GameplayNeuralBot()
+
     def _attach_game(self):
         self.bot_ais = {
-            player.player_id: BotAI(difficulty=player.difficulty)
+            player.player_id: self._create_bot(player)
             for player in self.game.players if player.is_bot
         }
 
@@ -135,7 +155,7 @@ class PlayingScreen(Screen):
         for player in self.game.players:
             print(player.name, player.color, "Bot:", player.is_bot)
 
-    
+
     def load_game(self, path):
         self.game = Game.load(path)
         self._attach_game()
@@ -264,7 +284,7 @@ class PlayingScreen(Screen):
         # Draw the background
         surface.fill(constants.BACKGROUND_COLOR)
         self.map_screen.frozen_troops = (
-            self.playing_overlay.frozen_troops if self.playing_overlay.dice_rolling 
+            self.playing_overlay.frozen_troops if self.playing_overlay.dice_rolling
             else {}
         )
         # Draw the map
@@ -328,7 +348,7 @@ class PlayingScreen(Screen):
                 )
 
         self.playing_overlay.draw_bot_shade(surface)
-        
+
         self.playing_overlay.draw_game_log(surface)
 
         # Draw popup after the game
@@ -365,7 +385,7 @@ class PlayingScreen(Screen):
             game_over_screen.set_winner(winner)
 
             self.manager.change_screen("game_over")
-            
+
             delete_save()
 
             return

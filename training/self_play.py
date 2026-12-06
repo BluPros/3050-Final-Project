@@ -113,6 +113,20 @@ def select_training_opponents(snapshots, game_number,
 
 
     # Different training modes for a training episode
+
+    if mode == "competitive":
+        patterns = [
+            ("easy", "medium"),
+            ("medium", "hard"),
+            ("hard", "hard"),
+        ]
+
+        pattern = patterns[
+            ((game_number - 1) // 3) % len(patterns)
+        ]
+
+        return list(pattern), "+".join(pattern)
+
     if mode == "heuristic":
         patterns = [
             ("easy", "easy"),
@@ -878,7 +892,7 @@ def main():
 
     parser.add_argument(
         "--opponents",
-        choices=["neural", "mixed", "heuristic"],
+        choices=["neural", "mixed", "heuristic", "competitive"],
         default="mixed",
         help="Choose the training opponent population."
     )
@@ -893,6 +907,12 @@ def main():
         "--victory-only",
         action="store_true",
         help="Train using victory and defeat rewards only."
+    )
+
+    parser.add_argument(
+        "--reset-value",
+        action="store_true",
+        help="Initialize a fresh value model when loading a policy."
     )
 
     args = parser.parse_args()
@@ -958,11 +978,13 @@ def main():
             )
         )
 
-        if value_start.is_file():
+        if value_start.is_file() and not args.reset_value:
             learner.value_model.load_weights(
                 str(value_start)
             )
             print(f"Loaded value model: {value_start}")
+        elif args.reset_value:
+            print("Value model reset for new training objective.")
         else:
             print(
                 "No value checkpoint found. "

@@ -8,14 +8,16 @@ import tensorflow as tf
 
 from training.micro_objectives import (
     create_continent_scenario,
-    play_continent_episode,
+    create_elimination_scenario,
+    create_control_scenario,
+    play_continent_episode
 )
 from training.observations import encode_board
 from training.neural_policy import NeuralPolicy
 from training.self_play import update_policy
 
 
-def collect_episode(policy, seed):
+def collect_episode(policy, seed, objective="continent"):
     """Collect one continent acquisition training episode."""
 
     random.seed(seed)
@@ -35,10 +37,17 @@ def collect_episode(policy, seed):
         return policy.choose_attack(game)
 
     with redirect_stdout(StringIO()):
-        game = create_continent_scenario(seed)
+        if objective == "elimination":
+            game = create_elimination_scenario(seed)
+
+        elif objective == "control":
+            game = create_control_scenario(seed)
+
+        else:
+            game = create_continent_scenario(seed)
 
         success, count = play_continent_episode(
-            game, choose
+            game, choose, objective=objective
         )
 
     trajectory = list(policy.attack_trajectory)
@@ -77,7 +86,7 @@ def collect_episode(policy, seed):
     }
 
 
-def evaluate(policy, games=120, seed=10000):
+def evaluate(policy, games=120, seed=10000, objective="continent"):
     """Evaluate without changing network weights."""
 
     policy.training = False
@@ -93,10 +102,17 @@ def evaluate(policy, games=120, seed=10000):
         random.seed(episode_seed)
 
         with redirect_stdout(StringIO()):
-            game = create_continent_scenario(episode_seed)
+            if objective == "elimination":
+                game = create_elimination_scenario(episode_seed)
+
+            elif objective == "control":
+                game = create_control_scenario(episode_seed)
+
+            else:
+                game = create_continent_scenario(episode_seed)
 
             success, count = play_continent_episode(
-                game, policy.choose_attack
+                game, policy.choose_attack, objective=objective
             )
 
         successes += int(success)
@@ -122,6 +138,22 @@ def main():
         default="training/checkpoints/micro_continent.weights.h5"
     )
 
+    parser.add_argument(
+        "--objective",
+        choices=["continent", "elimination", "control"],
+        default="continent"
+    )
+
+    parser.add_argument(
+        "--init",
+        default=None
+    )
+
+    parser.add_argument(
+        "--resume-value",
+        action="store_true"
+    )
+
     args = parser.parse_args()
 
     if args.games < 1 or args.batch_size < 1:
@@ -134,14 +166,64 @@ def main():
     tf.keras.utils.set_random_seed(10000)
 
     policy = NeuralPolicy()
+    if args.init:
+        policy.model.load_weights(args.init)
+
+        print(
+            "Loaded attack checkpoint:",
+            args.init,
+            flush=True
+        )
+
+        if args.resume_value:
+            value_path = args.init.replace(
+                ".weights.h5",
+                "_value.weights.h5"
+            )
+
+            policy.value_model.load_weights(value_path)
+
+            print("Loaded value checkpoint:", value_path, flush=True)
+        else:
+            print("Value model starts fresh.", flush=True)
 
     initial_attack_weights = policy.model.get_weights()
     initial_value_weights = policy.value_model.get_weights()
     initial_deployment_weights = policy.deployment_model.get_weights()
 
-    baseline = evaluate(policy)
+    evaluation_seeds = {
+        "continent": 10000,
+        "elimination": 40000,
+        "control": 80000,
+    }
+
+    baseline = evaluate(
+        policy,
+        seed=evaluation_seeds[args.objective],
+        objective=args.objective
+    )
 
     print("Before training:", baseline, flush=True)
+
+    if args.objective == "elimination":
+        print(
+            "Continent baseline:",
+            evaluate(policy, objective="continent"),
+            flush=True
+        )
+
+        if args.objective == "control":
+            print(
+                "Continent baseline:",
+                evaluate(policy, seed=10000, objective="continent"),
+                flush=True
+            )
+
+            print(
+                "Elimination baseline:",
+                evaluate(policy, seed=40000, objective="elimination"),
+                flush=True
+            )
 
     tf.random.set_seed(args.seed)
 
@@ -153,7 +235,8 @@ def main():
     for i in range(1, args.games + 1):
         episode = collect_episode(
             policy,
-            args.seed + i - 1
+            args.seed + i - 1,
+            objective=args.objective
         )
 
         batch.append(episode)
@@ -183,9 +266,34 @@ def main():
                 recent_successes = 0
                 recent_games = 0
 
-    final = evaluate(policy)
+    final = evaluate(
+        policy,
+        seed=evaluation_seeds[args.objective],
+        objective=args.objective
+    )
 
     print("After training:", final, flush=True)
+
+    if args.objective == "elimination":
+        print(
+            "Continent retention:",
+            evaluate(policy, objective="continent"),
+            flush=True
+        )
+
+    if args.objective == "control":
+        print(
+            "Continent skill retention:",
+            evaluate(policy, seed=10000, objective="continent"),
+            flush=True
+        )
+
+        print(
+            "Elimination skill retention:",
+            evaluate(policy, seed=40000, objective="elimination"),
+            flush=True
+        )
+
 
     attack_changed = any(
         (before != after).any()

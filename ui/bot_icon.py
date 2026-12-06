@@ -35,7 +35,7 @@ class BotIcon:
         self.y_center = 400
         self.color_index = 0
         self.player_color = PLAYER_COLORS[self.color_index]
-        self.difficulties = ["easy", "medium", "hard"]
+        self.difficulties = ["easy", "medium", "hard", "neural"]
         self.difficulty_index = 0
         self.difficulty = self.difficulties[self.difficulty_index]
         self.left_color_button, self.right_color_button = self.create_color_buttons()
