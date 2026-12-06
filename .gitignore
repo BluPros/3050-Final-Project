@@ -20,5 +20,8 @@ training/shaped_rewards*.csv
 # Simulation outputs
 neural_test*.csv
 
-# Local save games (includes savegame.json.tmp)
+# Local save games (includes temp file)
 saves/
+
+# pylint report
+pylint_report.txt
