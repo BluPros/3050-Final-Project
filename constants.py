@@ -1,3 +1,8 @@
+"""
+Required constants for the entirety of the project scope:
+Includes: Colors, TextColors, Dimensions, etc.
+"""
+
 from pathlib import Path
 
 # Colors, Window Dimensions, Asset Paths
