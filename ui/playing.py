@@ -1,10 +1,9 @@
+import random
 import pygame
 from pygame_widgets.button import Button
-
 import constants
 from ui.popups.error_popup import ErrorPopUp
 from ui.popups.confirmation_popup import ConfirmationPopUp
-import random
 
 class PlayingOverlay:
     """Manages the playing screen, including widgets, popups, and game state tracking."""
@@ -75,6 +74,10 @@ class PlayingOverlay:
             self.surface,
             on_close=self.show_widgets
         )
+
+        self.dice_panel = None
+        self.dice_roll_button = None
+        self.dice_close_button = None
 
     def clear_selection(self):
 
@@ -801,7 +804,7 @@ class PlayingOverlay:
         )
 
 
-    def draw_attack(self, player, attacking_territory=None, defending_territory=None):
+    def draw_attack(self, attacking_territory=None, defending_territory=None):
         # Background Rectangle
         background_rect = pygame.Rect(
             constants.PANEL_X_LEFT,
@@ -935,7 +938,7 @@ class PlayingOverlay:
             font_color=constants.TEXT_COLOR_LIGHT
         )
 
-    def draw_fortify(self, player, moving_from_territory, moving_to_territory):
+    def draw_fortify(self, moving_from_territory, moving_to_territory):
         # Background Rectangle
         background_rect = pygame.Rect(
             constants.PANEL_X_LEFT,
@@ -1126,7 +1129,7 @@ class PlayingOverlay:
             return
 
         self.frozen_troops = {
-            name: self.game.territories[name].troops 
+            name: self.game.territories[name].troops
             for name in (self.dice_source, self.dice_destination)
         }
 

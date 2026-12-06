@@ -315,14 +315,12 @@ class PlayingScreen(Screen):
 
             case "attack":
                 self.playing_overlay.draw_attack(
-                    self.game.current_player,
                     self.playing_overlay.selected_src,
                     self.playing_overlay.selected_dst
                 )
 
             case "fortify":
                 self.playing_overlay.draw_fortify(
-                    self.game.current_player,
                     self.playing_overlay.selected_src,
                     self.playing_overlay.selected_dst
                 )

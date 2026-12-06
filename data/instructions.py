@@ -1,4 +1,6 @@
-# SHOULD HOLD THE INSTRUCTIONS SCREEN
+"""
+This file contains the instructions for the game.
+"""
 
 INSTRUCTIONS = {
     "setup": """
