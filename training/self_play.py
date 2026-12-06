@@ -332,6 +332,20 @@ def play_self_play_game(learner, snapshots, game_number,
 
     final_board = encode_board(game, learner_id)
 
+
+    if learner.attack_trajectory:
+        last_decision = learner.attack_trajectory[-1]
+
+        last_decision["next_board"] = final_board
+        last_decision["done"] = terminated
+        last_decision["has_next_decision"] = False
+
+        if terminated:
+            last_decision["reward"] = (
+                last_decision.get("reward", 0.0) + reward
+            )
+
+
     attack_trajectory = list(learner.attack_trajectory)
     learner.attack_trajectory = []
 
@@ -402,6 +416,84 @@ def calculate_gae(
     advantages = [0.0] * len(rewards)
     gae = 0.0
 
+    for t in reversed(range(len(rewards))):
+        continuation = 0.0 if dones[t] else 1.0
+
+        delta = (
+            rewards[t]
+            + gamma * next_values[t] * continuation
+            - values[t]
+        )
+
+        gae = (
+            delta
+            + gamma * gae_lambda * continuation * gae
+        )
+
+        advantages[t] = gae
+
+    returns = [
+        advantage + value
+        for advantage, value in zip(advantages, values)
+    ]
+
+    return advantages, returns
+
+
+def prepare_attack_gae(policy, episode):
+    """Calculate GAE targets from the recorded attack decisions."""
+
+    decisions = episode["attack_trajectory"]
+
+    if not decisions:
+        return [], []
+
+    rewards = []
+    values = []
+    next_values = []
+    dones = []
+
+    for decision in decisions:
+        board = tf.convert_to_tensor(
+            [decision["features"][0][:OBSERVATION_SIZE]],
+            dtype=tf.float32
+        )
+
+        next_board = tf.convert_to_tensor(
+            [decision["next_board"]],
+            dtype=tf.float32
+        )
+
+        current_value = float(
+            policy.value_model(
+                board, training=False
+            )[0, 0].numpy()
+        )
+
+        next_value = float(
+            policy.value_model(
+                next_board, training=False
+            )[0, 0].numpy()
+        )
+
+        rewards.append(
+            float(decision.get("reward", 0.0))
+        )
+
+        values.append(current_value)
+        next_values.append(next_value)
+        dones.append(
+            bool(decision.get("done", False))
+        )
+
+    return calculate_gae(
+        rewards,
+        values,
+        next_values,
+        dones
+    )
+
+
 def update_policy(policy, episodes):
     """
     Train both:
@@ -424,15 +516,14 @@ def update_policy(policy, episodes):
         value_losses = []
 
         for episode in usable:
-            reward = tf.constant(
-                episode["reward"],
-                dtype=tf.float32
+            advantages, returns = prepare_attack_gae(
+                policy, episode
             )
 
             decision_policy_losses = []
             decision_value_losses = []
 
-            for decision in episode["attack_trajectory"]:
+            for index, decision in enumerate(episode["attack_trajectory"]):
                 features = tf.convert_to_tensor(
                     decision["features"],
                     dtype=tf.float32
@@ -473,13 +564,11 @@ def update_policy(policy, episodes):
                     )
                 )
 
-                combat_reward = tf.constant(
-                    decision.get("reward", 0.0),
-                    dtype=tf.float32
-                )
-
                 advantage = tf.stop_gradient(
-                    reward - predicted_value + combat_reward
+                    tf.constant(
+                        advantages[index],
+                        dtype=tf.float32
+                    )
                 )
 
                 policy_loss = (
@@ -487,7 +576,7 @@ def update_policy(policy, episodes):
                 )
 
                 value_loss = tf.square(
-                    reward - predicted_value
+                    returns[index] - predicted_value
                 )
 
                 decision_policy_losses.append(

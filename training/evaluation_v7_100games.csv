@@ -1,0 +1,31 @@
+game,opponents,neural_seat,outcome,stop_reason,turns,actions,neural_decisions,attack_attempts,attack_stops,stop_rate,neural_territories,winner,battles,captures,attacker_losses,defender_losses,attacks_vs_stronger,dice_1,dice_2,dice_3,capture_rate,average_attacking_army,average_defending_army
+1,easy+medium,1,loss,eliminated,17,322,42,36,6,0.143,0,No winner,36,8,29,16,8,13,8,15,0.222,3.33,1.78
+2,easy+medium,2,loss,eliminated,57,970,233,216,17,0.073,0,Medium Bot 3,216,63,140,191,58,18,12,186,0.292,18.9,7.6
+3,easy+medium,3,loss,eliminated,49,802,159,143,16,0.101,0,No winner,143,57,85,105,18,17,18,108,0.399,8.36,2.06
+4,easy+medium,1,loss,eliminated,20,369,60,53,7,0.117,0,No winner,53,10,39,48,26,14,11,28,0.189,5.15,6.4
+5,easy+medium,2,loss,eliminated,23,372,39,31,8,0.205,0,No winner,31,12,22,16,3,7,6,18,0.387,3.84,1.45
+6,easy+medium,3,loss,eliminated,28,465,59,50,9,0.153,0,Medium Bot 2,50,19,36,31,15,14,13,23,0.38,3.7,2.0
+7,easy+medium,1,loss,eliminated,46,790,157,141,16,0.102,0,Medium Bot 3,141,58,73,116,25,16,12,113,0.411,8.31,2.84
+8,easy+medium,2,loss,eliminated,42,641,87,72,15,0.172,0,Medium Bot 3,72,30,43,57,15,10,6,56,0.417,6.74,3.67
+9,easy+medium,3,loss,eliminated,74,1401,348,323,25,0.072,0,Medium Bot 2,323,93,214,322,131,14,10,299,0.288,19.89,17.57
+10,easy+medium,1,loss,eliminated,25,452,81,72,9,0.111,0,Medium Bot 3,72,25,42,55,17,17,14,41,0.347,4.58,2.03
+11,medium+hard,2,loss,eliminated,26,490,60,51,9,0.15,0,Hard Bot 3,51,24,26,37,9,14,5,32,0.471,4.2,2.63
+12,medium+hard,3,loss,eliminated,17,357,46,40,6,0.13,0,Medium Bot 1,40,7,33,31,21,9,8,23,0.175,3.77,5.28
+13,medium+hard,1,loss,eliminated,85,2084,429,406,23,0.054,0,No winner,406,144,245,346,100,22,17,367,0.355,26.56,16.72
+14,medium+hard,2,loss,eliminated,27,571,62,53,9,0.145,0,No winner,53,18,41,28,13,17,10,26,0.34,4.13,1.83
+15,medium+hard,3,loss,eliminated,28,492,63,54,9,0.143,0,No winner,54,23,29,37,6,9,7,38,0.426,5.63,1.76
+16,medium+hard,1,loss,eliminated,28,526,65,55,10,0.154,0,No winner,55,22,40,38,8,10,9,36,0.4,5.45,1.98
+17,medium+hard,2,loss,eliminated,50,909,132,116,16,0.121,0,No winner,116,54,70,72,12,20,12,84,0.466,8.74,1.89
+18,medium+hard,3,loss,eliminated,19,397,36,30,6,0.167,0,No winner,30,15,16,21,2,7,4,19,0.5,5.93,1.37
+19,medium+hard,1,loss,eliminated,71,1536,322,302,20,0.062,0,No winner,302,99,212,238,66,17,14,271,0.328,21.08,13.49
+20,medium+hard,2,loss,eliminated,12,290,41,37,4,0.098,0,No winner,37,8,27,20,15,16,5,16,0.216,3.38,2.19
+21,hard+hard,3,loss,eliminated,21,403,52,45,7,0.135,0,No winner,45,16,25,40,11,5,6,34,0.356,4.84,2.53
+22,hard+hard,1,loss,eliminated,13,335,38,33,5,0.132,0,No winner,33,14,21,23,8,9,10,14,0.424,3.52,1.7
+23,hard+hard,2,loss,eliminated,16,342,39,33,6,0.154,0,Hard Bot 1,33,7,26,19,8,8,3,22,0.212,3.97,1.94
+24,hard+hard,3,loss,eliminated,49,978,138,122,16,0.116,0,No winner,122,56,72,89,26,20,18,84,0.459,9.07,3.27
+25,hard+hard,1,loss,eliminated,23,450,56,48,8,0.143,0,No winner,48,21,31,34,3,9,10,29,0.438,4.96,1.67
+26,hard+hard,2,loss,eliminated,11,287,34,30,4,0.118,0,No winner,30,7,25,16,10,15,8,7,0.233,2.87,2.17
+27,hard+hard,3,loss,eliminated,22,418,48,41,7,0.146,0,No winner,41,11,31,30,7,8,7,26,0.268,5.0,2.54
+28,hard+hard,1,loss,eliminated,28,535,68,58,10,0.147,0,No winner,58,19,44,39,12,14,12,32,0.328,4.12,2.4
+29,hard+hard,2,loss,eliminated,26,526,72,62,10,0.139,0,Hard Bot 3,62,31,30,45,6,8,3,51,0.5,5.87,2.27
+30,hard+hard,3,loss,eliminated,41,844,163,149,14,0.086,0,Hard Bot 2,149,60,83,119,18,19,21,109,0.403,9.22,7.15
