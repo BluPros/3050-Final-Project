@@ -43,6 +43,9 @@ class MapScreen:
         # Font for displaying troop counts on the map
         self.troop_font = pygame.font.Font(None, 22)
 
+        # Track troop count before dice roll is done
+        self.frozen_troops = {}
+
     def get_territory_at(self, position):
         """Get the territory at a given position on the map"""
         mouse_x, mouse_y = position
@@ -203,8 +206,9 @@ class MapScreen:
             )
 
             # Number of troops
+            troops = self.frozen_troops.get(territory.name, territory.troops)
             troop_text = self.troop_font.render(
-                str(territory.troops),
+                str(troops),
                 True,
                 (255, 255, 255)
             )

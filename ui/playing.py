@@ -51,6 +51,9 @@ class PlayingOverlay:
         self.selected_src = None
         self.selected_dst = None
 
+        # Track troops for UI display
+        self.frozen_troops = {}
+
         # Track movement after conquering territories
         self.moving_in = False
         self.map_limbo = False
@@ -1121,6 +1124,11 @@ class PlayingOverlay:
     def roll_dice(self):
         if not self.can_roll_dice() or self.on_attack is None:
             return
+
+        self.frozen_troops = {
+            name: self.game.territories[name].troops 
+            for name in (self.dice_source, self.dice_destination)
+        }
 
         # Clear old results before requesting a new attack
         self.game.clear_last_attack()
