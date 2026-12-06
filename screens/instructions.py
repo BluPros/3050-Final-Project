@@ -1,4 +1,5 @@
-# Instructions Screen
+"""Instructions Screen"""
+
 from ui.instructions_menu import InstructionsMenu
 from screens.base_screen import Screen
 

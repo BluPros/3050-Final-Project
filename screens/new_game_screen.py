@@ -1,4 +1,5 @@
-# New Game Screen
+"""New Game Screen"""
+
 from ui.new_game_menu import NewGameMenu
 from screens.base_screen import Screen
 

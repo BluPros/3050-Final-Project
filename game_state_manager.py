@@ -38,6 +38,7 @@ class GameStateManager:
         self.current_screen.on_enter()
 
     def start_configured_game(self, player_settings, randomized_assignment=False):
+        """Start a new game with configuration from New Game screen"""
         current_playing_screen = self.screens["playing"]
         current_playing_screen.configure_game(
             player_settings,
