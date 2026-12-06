@@ -18,3 +18,6 @@ training/shaped_rewards*.csv
 
 # Simulation outputs
 neural_test*.csv
+
+# Local save games (includes savegame.json.tmp)
+saves/

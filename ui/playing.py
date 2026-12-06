@@ -153,7 +153,7 @@ class PlayingOverlay:
         self.attack_widgets = [
             # Deploy Troops button
             Button(self.surface, 830, 390, constants.PANEL_WIDTH - 40, 40,
-                   text="Initiate Attack", onClick=self.initiate_attack,
+                   text="Initiate Attack", onRelease=self.initiate_attack,
                    inactiveColour=constants.BUTTON_COLOR, pressedColour=constants.WHITE,
                    hoverColour=constants.BUTTON_HOVER_COLOR),
             # Remove troop button
@@ -204,6 +204,10 @@ class PlayingOverlay:
         self.hide_widgets(
             self.deploy_widgets + self.attack_widgets + self.fortify_widgets
         )
+
+        player = self.game.current_player
+        if player is not None and player.is_bot:
+            return
 
         match self.game.phase:
             case "deploy":
@@ -422,6 +426,13 @@ class PlayingOverlay:
             font_color=constants.TEXT_COLOR,
         )
 
+    def draw_bot_shade(self, surface):
+        player = self.game.current_player
+        if player is None or not player.is_bot:
+            return
+        shade = pygame.Surface((constants.PANEL_WIDTH, constants.PANEL_HEIGHT), pygame.SRCALPHA)
+        shade.fill(constants.GREY_OUT)
+        surface.blit(shade, (constants.PANEL_X_LEFT, constants.PANEL_Y_TOP))
 
     def draw_text(self, message, x, y, font_size, font_color=constants.TEXT_COLOR):
         # Make font object
@@ -1108,10 +1119,7 @@ class PlayingOverlay:
 
     # Resolves one attack using the existing callback
     def roll_dice(self):
-        if not self.dice_popup or self.dice_rolling:
-            return
-
-        if self.dice_result is not None or self.on_attack is None:
+        if not self.can_roll_dice() or self.on_attack is None:
             return
 
         # Clear old results before requesting a new attack
@@ -1207,7 +1215,7 @@ class PlayingOverlay:
 
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.close_dice()
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self.dice_close_button.collidepoint(event.pos):
                 self.close_dice()
             elif self.dice_roll_button.collidepoint(event.pos):
@@ -1217,6 +1225,16 @@ class PlayingOverlay:
             pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT,
             pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
             pygame.MOUSEMOTION, pygame.MOUSEWHEEL
+        )
+
+    # Checks to see if we actually can roll the dice. Returns true if all conditions met.
+    def can_roll_dice(self):
+        return (
+                self.dice_popup
+                and not self.dice_rolling
+                and self.game.pending_conquest is None
+                and self.selected_src is not None
+                and self.selected_src.troops > 1
         )
 
 
@@ -1391,16 +1409,14 @@ class PlayingOverlay:
             )
 
         # Draw the dice controls
-        roll_enabled = (
-            not self.dice_rolling
-            and self.dice_result is None
-        )
+        roll_enabled = self.can_roll_dice()
+
         close_enabled = not self.dice_rolling
 
         buttons = [
             (
                 self.dice_roll_button,
-                "Roll",
+                "Roll Again" if self.dice_result else "Roll",
                 roll_enabled
             ),
             (

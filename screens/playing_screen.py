@@ -3,6 +3,7 @@ import random
 import pygame
 
 import constants
+from game.save_game import save_game, delete_save
 from screens.base_screen import Screen
 from game.game_state import Game
 from game.bot_ai import BotAI
@@ -79,10 +80,6 @@ class PlayingScreen(Screen):
                 is_bot=settings["is_bot"],
                 difficulty=settings.get("difficulty", "easy")
             )
-        self.bot_ais = {
-            player.player_id: BotAI(difficulty=player.difficulty)
-            for player in self.game.players if player.is_bot
-        }
 
         # Set up claiming and starting armies
         if not self.game.start_setup():
@@ -90,6 +87,14 @@ class PlayingScreen(Screen):
 
         if randomized_assignment:
             self.game.randomly_assign_territories()
+
+        self._attach_game()
+
+    def _attach_game(self):
+        self.bot_ais = {
+            player.player_id: BotAI(difficulty=player.difficulty)
+            for player in self.game.players if player.is_bot
+        }
 
         # Update the existing overlay to use the new game
         self.playing_overlay.game = self.game
@@ -119,6 +124,7 @@ class PlayingScreen(Screen):
 
         self.last_bot_action = pygame.time.get_ticks()
         self.last_phase = self.game.phase
+        self.last_turn_index = self.game.current_player_index
         self.simulation_paused = False
         self.simulation_speed = 1
         self.bot_attack_actions = 0
@@ -128,6 +134,12 @@ class PlayingScreen(Screen):
         print("Starting new game:")
         for player in self.game.players:
             print(player.name, player.color, "Bot:", player.is_bot)
+
+    
+    def load_game(self, path):
+        self.game = Game.load(path)
+        self._attach_game()
+
 
     # Advance the game to the next phase if possible
     def advance_phase(self):
@@ -255,8 +267,19 @@ class PlayingScreen(Screen):
         self.map_screen.draw(surface)
         # Draw the overlay
         self.playing_overlay.draw(surface)
+        # Draw the player icons
         for player in self.game.players:
-            player.draw(surface)
+            troop_count = sum(
+                territory.troops
+                for territory in self.game.territories.values()
+                if territory.owner_id == player.player_id
+            )
+
+            player.draw(
+                surface,
+                active=player is self.game.current_player,
+                troop_count=troop_count
+            )
         # Draw the phase panel
         match self.game.phase:
             case "setup_claim":
@@ -300,6 +323,8 @@ class PlayingScreen(Screen):
                     self.playing_overlay.selected_dst
                 )
 
+        self.playing_overlay.draw_bot_shade(surface)
+        
         self.playing_overlay.draw_game_log(surface)
 
         # Draw popup after the game
@@ -336,10 +361,18 @@ class PlayingScreen(Screen):
             game_over_screen.set_winner(winner)
 
             self.manager.change_screen("game_over")
+            
+            delete_save()
+
             return
 
 
         player = self.game.current_player
+
+        if self.game.current_player_index != self.last_turn_index:
+            self.last_turn_index = self.game.current_player_index
+            if save_game(self.game):
+                self.game.write_to_log("Game autosaved.")
 
         # Human players control their own turns
         if player is None or not player.is_bot:
@@ -563,6 +596,10 @@ class PlayingScreen(Screen):
         if successful_deployment:
             self.playing_overlay.clear_selection()
 
+            if self.game.current_player.reinforcements == 0:
+                if not self.game.must_redeem_cards():
+                    self.advance_phase()
+
     def initiate_attack(self):
 
         src = self.playing_overlay.selected_src
@@ -630,6 +667,7 @@ class PlayingScreen(Screen):
 
         if successful_fortify:
             self.playing_overlay.clear_selection()
+            self.advance_phase()
 
     # Opens the current player's cards
     def show_cards(self):

@@ -73,8 +73,7 @@ class Player:
 
 
     # Draws the player's information panel on the playing screen.
-    def draw(self, surface):
-        # Draw the background rectangle.
+    def draw(self, surface, active=False, troop_count=0):
         bg_rect = pygame.Rect(
             self.x_center - constants.CARD_WIDTH // 2,
             self.y_center - constants.CARD_HEIGHT // 2,
@@ -82,29 +81,124 @@ class Player:
             constants.CARD_HEIGHT
         )
 
-
-        pygame.draw.rect(surface, self.color, bg_rect)
-
-
-        # Create the font and player information text.
-        font = pygame.font.SysFont(
-            constants.FONT_STYLE,
-            14
+        # Card background
+        pygame.draw.rect(
+            surface,
+            constants.CARD_BACKGROUND_COLOR,
+            bg_rect,
+            border_radius=constants.CARD_BORDER_RADIUS
         )
 
+        # Player color accent
+        accent_rect = pygame.Rect(
+            bg_rect.left + 4,
+            bg_rect.top + 4,
+            bg_rect.width - 8,
+            constants.CARD_ACCENT_HEIGHT
+        )
 
+        pygame.draw.rect(
+            surface,
+            self.color,
+            accent_rect,
+            border_radius=4
+        )
+
+        # Card border
+        pygame.draw.rect(
+            surface,
+            constants.CARD_ACTIVE_BORDER_COLOR if active
+            else constants.CARD_BORDER_COLOR,
+            bg_rect,
+            constants.CARD_ACTIVE_BORDER_WIDTH if active
+            else constants.CARD_BORDER_WIDTH,
+            border_radius=constants.CARD_BORDER_RADIUS
+        )
+
+        # Fonts
+        font_size = constants.CARD_NAME_FONT_SIZE
+        max_width = bg_rect.width - 2 * constants.CARD_TEXT_PADDING
+
+        name_font = pygame.font.SysFont(
+            constants.FONT_STYLE, font_size, bold=True
+        )
+
+        while name_font.size(self.name)[0] > max_width and font_size > 10:
+            font_size -= 1
+            name_font = pygame.font.SysFont(
+                constants.FONT_STYLE, font_size, bold=True
+            )
+
+        stats_font = pygame.font.SysFont(
+            constants.FONT_STYLE,
+            constants.CARD_STATS_FONT_SIZE
+        )
+
+        status_font = pygame.font.SysFont(
+            constants.FONT_STYLE,
+            constants.CARD_STATUS_FONT_SIZE,
+            bold=True
+        )
+
+        text_color = (
+            constants.CARD_ELIMINATED_COLOR if self.eliminated
+            else constants.CARD_TEXT_COLOR
+        )
+
+        # Player name
+        display_name = self.name
+
+        if name_font.size(display_name)[0] > max_width:
+            while name_font.size(display_name + "...")[0] > max_width:
+                display_name = display_name[:-1]
+
+            display_name += "..."
+
+        name_surface = name_font.render(display_name, True, text_color)
+
+        surface.blit(
+            name_surface,
+            name_surface.get_rect(
+                center=(self.x_center, bg_rect.top + 25)
+            )
+        )
+
+        # Player statistics
         lines = [
-            self.name,
-            f"Troop Count: {self.reinforcements}",
-            f"Terr. Count: {len(self.territories)}"
+            f"Territories: {self.territory_count()}",
+            f"Armies: {troop_count}",
+            f"Cards: {self.card_count()}"
         ]
 
+        y = bg_rect.top + 44
 
-        y = self.y_center - constants.CARD_HEIGHT // 2 + constants.CARD_TEXT_PADDING
         for line in lines:
-            surf = font.render(line, True, constants.TEXT_COLOR)
-            surface.blit(surf, surf.get_rect(center=(self.x_center, y)))
-            y += font.get_linesize()
+            text_surface = stats_font.render(line, True, text_color)
+
+            surface.blit(
+                text_surface,
+                text_surface.get_rect(center=(self.x_center, y))
+            )
+
+            y += 15
+
+        # Player status
+        if active or self.eliminated:
+            status = "ELIMINATED" if self.eliminated else "ACTIVE"
+
+            status_surface = status_font.render(
+                status,
+                True,
+                constants.CARD_ELIMINATED_COLOR if self.eliminated
+                else constants.CARD_ACTIVE_BORDER_COLOR
+            )
+
+            surface.blit(
+                status_surface,
+                status_surface.get_rect(
+                    center=(self.x_center, bg_rect.bottom - 12)
+                )
+            )
 
 
     # Adds a card to the player's hand

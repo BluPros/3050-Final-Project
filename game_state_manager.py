@@ -1,8 +1,10 @@
 """Controls overall game state, screen change logic"""
+import os
 import sys
 import pygame
 import pygame_widgets
 import constants
+from game.save_game import DEFAULT_SAVE
 from screens import menu, playing_screen, instructions, new_game_screen, game_over_screen
 
 
@@ -45,13 +47,13 @@ class GameStateManager:
 
     def resume_or_new_game(self):
         """Resumes an existing game if one is in progress, otherwise goes to the new game screen"""
-        current_playing_screen = self.screens["playing"]
+        playing = self.screens["playing"]
 
         # Continue an existing unfinished game
-        if (
-            current_playing_screen.game.players
-            and current_playing_screen.game.phase != "game_over"
-        ):
+        if playing.game.players and playing.game.phase != "game_over":
+            self.change_screen("playing")
+        elif os.path.exists(DEFAULT_SAVE):
+            playing.load_game(DEFAULT_SAVE)
             self.change_screen("playing")
         else:
             self.change_screen("new_game")

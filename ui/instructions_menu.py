@@ -46,7 +46,7 @@ class InstructionsMenu:
                       lambda: self.change_tab("risk_cards"),
                       lambda: self.change_tab("fortify"),
                       lambda: self.change_tab("winning"),
-                      lambda: self.on_exit
+                      lambda: self.on_exit()
                       )
         )
         for button in buttons.buttons:
