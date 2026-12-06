@@ -26,6 +26,27 @@ MATCHUPS = [
     ("hard", "hard"),
 ]
 
+class EvaluationPolicy:
+    """Select independent attack and deployment controllers."""
+
+    def __init__(self, neural_policy, attack, deployment):
+        self.neural_policy = neural_policy
+        self.attack = attack
+        self.deployment = deployment
+        self.hard = BotAI(difficulty="hard")
+
+    def choose_attack(self, game):
+        if self.attack == "hard":
+            return self.hard.choose_attack(game)
+
+        return self.neural_policy.choose_attack(game)
+
+    def choose_deployment(self, game):
+        if self.deployment == "hard":
+            action = self.hard.choose_deployment(game)
+            return action[0] if action is not None else None
+
+        return self.neural_policy.choose_deployment(game)
 
 def create_evaluation_game(policy, opponents, neural_seat):
     """Create three players with Neural occupying one chosen seat."""
@@ -264,6 +285,18 @@ def main():
     )
     parser.add_argument("--seed", type=int, default=42)
 
+    parser.add_argument(
+    "--attack-controller",
+    choices=["neural", "hard"],
+    default="neural"
+)
+
+    parser.add_argument(
+        "--deployment-controller",
+        choices=["neural", "hard"],
+        default="neural"
+    )
+
     args = parser.parse_args()
 
     if args.games_per_matchup < 1:
@@ -287,12 +320,12 @@ def main():
         )
     )
 
-    if deployment_weights.is_file():
+    if args.deployment_controller == "neural" and deployment_weights.is_file():
         policy.deployment_model.load_weights(
             str(deployment_weights)
         )
         print(f"Loaded deployment policy: {deployment_weights}")
-    else:
+    elif args.deployment_controller == "neural":
         raise FileNotFoundError(
             f"Deployment checkpoint not found: {deployment_weights}"
         )
@@ -302,6 +335,17 @@ def main():
     policy.explore = False
     policy.attack_trajectory = []
     policy.deployment_trajectory = []
+
+    policy = EvaluationPolicy(
+        neural_policy=policy,
+        attack=args.attack_controller,
+        deployment=args.deployment_controller
+    )
+
+    print(
+        f"Attack controller: {args.attack_controller} | "
+        f"Deployment controller: {args.deployment_controller}"
+    )
 
     print(f"Loaded Neural policy: {weights}")
 

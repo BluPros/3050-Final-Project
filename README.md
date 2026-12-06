@@ -1,7 +1,7 @@
 ## Project Overview
 Team: Will, Sean, Tre, Michael
 
-We are seeking to develop a fleshed out version of the board game 'Risk! Global Domination'. All chosen rules will be based off of this version and we seek to implement full gameplay loop and local play. 
+We are seeking to develop a fleshed out version of the board game 'Risk! Global Domination'. All chosen rules will be based off of this version and we seek to implement full gameplay loop and local play.
 
 Current structure:
 ```
@@ -22,7 +22,7 @@ Current structure:
 ```
 
 ### Setup and Usage
-1. Requires Python 3.7+ **Verified on 3.12.6**
+1. Requires Python 3.12+
 2. Set up venv
 ```
 python3 -m venv venv
@@ -31,7 +31,7 @@ source venv/bin/activate
 # windows
 venv\Scripts\activate
 ```
-3. Install Required Packages (pygame, pygame_widgets) 
+3. Install Required Packages (pygame, pygame_widgets)
     - **this assumes using pip as your package manager**
     - dataclasses, pathlib, random, sys, typing, unittest are all in the python standard library
 ```

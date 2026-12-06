@@ -1,3 +1,4 @@
+from pathlib import Path
 from game.bot_ai import BotAI
 from training.neural_policy import NeuralPolicy
 
@@ -60,3 +61,26 @@ class NeuralBot:
     def choose_card_trade(self, game):
         """Use Hard's card-trading strategy."""
         return self.heuristic.choose_card_trade(game)
+
+
+class GameplayNeuralBot(NeuralBot):
+    """Use the trained attack policy."""
+
+    def __init__(self):
+        super().__init__()
+
+        weights = (
+            Path(__file__).resolve().parent
+            / "checkpoints"
+            / "production_attack.weights.h5"
+        )
+
+        self.policy.model.load_weights(str(weights))
+        self.policy.training = False
+        self.policy.explore = False
+
+        print(f"Loaded gameplay neural policy: {weights}")
+
+    def choose_deployment(self, game):
+        """Use heuristic reinforcement placement."""
+        return self.heuristic.choose_deployment(game)

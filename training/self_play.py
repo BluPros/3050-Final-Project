@@ -10,9 +10,16 @@ from typing import final
 import tensorflow as tf
 
 import constants
+
 from game.game_state import Game
 from game.bot_ai import BotAI
-from simulation import MAX_ACTIONS, MAX_TURNS, perform_action
+
+from simulation import (
+    MAX_ACTIONS,
+    MAX_TURNS,
+    MAX_ATTACKS_PER_TURN,
+    perform_action
+)
 from training.neural_bot import NeuralBot
 from training.neural_policy import NeuralPolicy, balance_attack_logits
 from training.observations import OBSERVATION_SIZE, encode_board
@@ -39,7 +46,13 @@ def truncation_reward(learner_territories, opponent_territories, total_territori
 
     return 0.3 * territory_advantage
 
-def create_self_play_game(learner, opponents, learner_seat):
+class AttackOnlyBot(NeuralBot):
+    """Train attacks while retaining Hard deployment."""
+
+    def choose_deployment(self, game):
+        return self.heuristic.choose_deployment(game)
+
+def create_self_play_game(learner, opponents, learner_seat, hard_deployment=False):
     """Create a game with one learner and two frozen opponents."""
     game = Game()
 
@@ -70,16 +83,17 @@ def create_self_play_game(learner, opponents, learner_seat):
 
 
     bots = {}
+    bot_class = AttackOnlyBot if hard_deployment else NeuralBot
     for seat, player in enumerate(game.players):
         if seat == learner_seat:
-            bot = NeuralBot(policy=learner)
+            bot = bot_class(policy=learner)
         else:
             opponent = assigned_opponents[seat]
 
             if isinstance(opponent, str):
                 bot = BotAI(difficulty=opponent)
             else:
-                bot = NeuralBot(policy=opponent)
+                bot = bot_class(policy=opponent)
         bots[player.player_id] = bot
     learner_id = game.players[learner_seat].player_id
 
@@ -96,6 +110,36 @@ def create_self_play_game(learner, opponents, learner_seat):
 def select_training_opponents(snapshots, game_number,
                               mode="mixed"):
     """Choose the opponents for a training episode."""
+
+
+    # Different training modes for a training episode
+
+    if mode == "competitive":
+        patterns = [
+            ("easy", "medium"),
+            ("medium", "hard"),
+            ("hard", "hard"),
+        ]
+
+        pattern = patterns[
+            ((game_number - 1) // 3) % len(patterns)
+        ]
+
+        return list(pattern), "+".join(pattern)
+
+    if mode == "heuristic":
+        patterns = [
+            ("easy", "easy"),
+            ("easy", "easy"),
+            ("easy", "easy"),
+            ("easy", "medium"),
+        ]
+
+        pattern = patterns[
+            (game_number - 1) % len(patterns)
+        ]
+
+        return list(pattern), "+".join(pattern)
 
     if mode == "neural":
         return [
@@ -126,7 +170,7 @@ def select_training_opponents(snapshots, game_number,
 
 
 def play_self_play_game(learner, snapshots, game_number,
-                        max_decisions, opponent_mode="mixed"):
+                        max_decisions, opponent_mode="mixed", hard_deployment=False, victory_only=False):
     """Play one match and collect the learner's decisions."""
     learner_seat = (game_number - 1) % 3
 
@@ -136,7 +180,7 @@ def play_self_play_game(learner, snapshots, game_number,
     )
 
     game, bots, learner_id = create_self_play_game(
-        learner, opponents, learner_seat
+        learner, opponents, learner_seat, hard_deployment=hard_deployment
     )
 
     learner.attack_trajectory = []
@@ -157,11 +201,7 @@ def play_self_play_game(learner, snapshots, game_number,
 
     try:
         with redirect_stdout(StringIO()):
-            while (
-                game.phase != "game_over"
-                and turns < SELF_PLAY_MAX_TURNS
-                and actions < MAX_ACTIONS
-            ):
+            while game.phase != "game_over":
                 previous_phase = game.phase
                 finishing_learner_conquest = (
                     previous_phase == "attack"
@@ -177,8 +217,8 @@ def play_self_play_game(learner, snapshots, game_number,
                     previous_phase == "attack"
                     and game.current_player.player_id == learner_id
                     and game.pending_conquest is None
+                    and attack_count < MAX_ATTACKS_PER_TURN
                 )
-
                 if learner_attacking and learner.attack_trajectory:
                     learner.attack_trajectory[-1]["next_board"] = (
                         encode_board(game, learner_id)
@@ -199,7 +239,7 @@ def play_self_play_game(learner, snapshots, game_number,
                 ):
                     battle = game.last_attack
 
-                    combat_reward = (
+                    combat_reward = 0.0 if victory_only else (
                         0.08 * float(battle["conquered"])
                         + 0.01 * battle["defender_losses"]
                         - 0.025 * battle["attacker_losses"]
@@ -215,6 +255,15 @@ def play_self_play_game(learner, snapshots, game_number,
                     learner.attack_trajectory[-1]["next_board"] = (
                         encode_board(game, learner_id)
                     )
+
+                    cutoff_requested = (
+                        stalled
+                        or turns >= SELF_PLAY_MAX_TURNS
+                        or actions >= MAX_ACTIONS
+                    )
+
+                    if cutoff_requested and learner_attacking:
+                        break
 
 
                 if (
@@ -252,7 +301,6 @@ def play_self_play_game(learner, snapshots, game_number,
 
                     if turns - last_progress_turn >= MAX_STAGNANT_TURNS:
                         stalled = True
-                        break
 
                 learner_player = game.get_player(learner_id)
 
@@ -321,6 +369,13 @@ def play_self_play_game(learner, snapshots, game_number,
         reward = -0.5
         outcome = "loss"
 
+    if victory_only:
+        reward = {
+            "win": 1.0,
+            "loss": -1.0,
+            "draw": 0.0
+        }[outcome]
+
     # Ensure that only the model in the learner seat affects policy
     terminated = (
         game.winner_id is not None
@@ -338,7 +393,7 @@ def play_self_play_game(learner, snapshots, game_number,
 
         last_decision["next_board"] = final_board
         last_decision["done"] = terminated
-        last_decision["has_next_decision"] = False
+        last_decision["has_next_decision"] = not terminated
 
         if terminated:
             last_decision["reward"] = (
@@ -351,9 +406,6 @@ def play_self_play_game(learner, snapshots, game_number,
 
     deployment_trajectory = list(learner.deployment_trajectory)
     learner.deployment_trajectory = []
-
-    if len(attack_trajectory) > max_decisions:
-        attack_trajectory = attack_trajectory[-max_decisions:]
 
     winner_name = "No winner"
     winner_seat = None
@@ -376,6 +428,7 @@ def play_self_play_game(learner, snapshots, game_number,
         "outcome": outcome,
         "reward": reward,
         "terminated": terminated,
+        "victory_only": victory_only,
         "truncated": truncated,
         "final_board": final_board,
         "turns": turns,
@@ -490,9 +543,44 @@ def prepare_attack_gae(policy, episode):
         rewards,
         values,
         next_values,
-        dones
+        dones,
+        gamma = 1.0 if episode.get("victory_only", False) else 0.99
     )
 
+def prepare_attack_training_episode(policy, episode, max_decisions):
+    """Calculate full-trajectory GAE to use as a baseline before we sample training decisions."""
+
+    decisions = episode["attack_trajectory"]
+
+    advantages, returns = prepare_attack_gae(
+        policy, episode
+    )
+
+    full_count = len(decisions)
+
+    if full_count > max_decisions:
+        indices = sorted(
+            random.sample(range(full_count), max_decisions)
+        )
+    else:
+        indices = list(range(full_count))
+
+    episode["attack_trajectory"] = [
+        decisions[i] for i in indices
+    ]
+
+    episode["attack_advantages"] = [
+        advantages[i] for i in indices
+    ]
+
+    episode["attack_returns"] = [
+        returns[i] for i in indices
+    ]
+
+    print(
+        f"  GAE: {full_count} decisions | "
+        f"Training sample: {len(indices)}"
+    )
 
 def update_policy(policy, episodes):
     """
@@ -516,9 +604,13 @@ def update_policy(policy, episodes):
         value_losses = []
 
         for episode in usable:
-            advantages, returns = prepare_attack_gae(
-                policy, episode
-            )
+            if "attack_advantages" in episode:
+                advantages = episode["attack_advantages"]
+                returns = episode["attack_returns"]
+            else:
+                advantages, returns = prepare_attack_gae(
+                    policy, episode
+                )
 
             decision_policy_losses = []
             decision_value_losses = []
@@ -800,12 +892,35 @@ def main():
 
     parser.add_argument(
         "--opponents",
-        choices=["neural", "mixed"],
+        choices=["neural", "mixed", "heuristic", "competitive"],
         default="mixed",
         help="Choose the training opponent population."
     )
 
+    parser.add_argument(
+        "--hard-deployment",
+        action="store_true",
+        help="Train neural attacks using Hard deployment."
+    )
+
+    parser.add_argument(
+        "--victory-only",
+        action="store_true",
+        help="Train using victory and defeat rewards only."
+    )
+
+    parser.add_argument(
+        "--reset-value",
+        action="store_true",
+        help="Initialize a fresh value model when loading a policy."
+    )
+
     args = parser.parse_args()
+
+    if args.victory_only and not args.hard_deployment:
+        parser.error(
+            "--victory-only currently requires --hard-deployment"
+        )
 
     if min(
         args.games,
@@ -863,11 +978,13 @@ def main():
             )
         )
 
-        if value_start.is_file():
+        if value_start.is_file() and not args.reset_value:
             learner.value_model.load_weights(
                 str(value_start)
             )
             print(f"Loaded value model: {value_start}")
+        elif args.reset_value:
+            print("Value model reset for new training objective.")
         else:
             print(
                 "No value checkpoint found. "
@@ -877,7 +994,9 @@ def main():
 
     # Ensure that the opponents that are snapshots do not change
     snapshots = deque(maxlen=5)
-    snapshots.append(copy_policy(learner))
+
+    if args.opponents != "heuristic":
+        snapshots.append(copy_policy(learner))
 
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -894,7 +1013,15 @@ def main():
             snapshots,
             game_number,
             args.max_decisions,
-            args.opponents
+            args.opponents,
+            hard_deployment=args.hard_deployment,
+            victory_only=args.victory_only
+        )
+
+        prepare_attack_training_episode(
+            learner,
+            episode,
+            args.max_decisions
         )
 
         batch.append(episode)
@@ -970,7 +1097,11 @@ def main():
             batch.clear()
 
         # Bring a new frozen opponent in
-        if game_number % args.snapshot_every == 0:
+        if (
+            args.opponents != "heuristic"
+            and game_number % args.snapshot_every == 0
+        ):
+
             snapshots.append(copy_policy(learner))
 
             print(
