@@ -1,3 +1,6 @@
+
+import os
+
 from data.map_data import (
     territories as map_territories, continents as map_continents
 )
@@ -18,7 +21,14 @@ FEATURES_PER_TERRITORY = 9
 # THREE PLAYER SELF PLAY GOING TO HAVE 3 GLOBAL
 # VALUES FOR EACH PLATER AND ONE CONTINENT OWNERSHIP VALUE
 # PER PLAYER PER CONTINENT
+EXTENDED_OBSERVATION = (
+    os.environ.get("RISK_EXTENDED_OBSERVATION") == "1"
+)
+
 GLOBAL_FEATURES = 3 * 3 + len(CONTINENT_NAMES) * 3
+
+if EXTENDED_OBSERVATION:
+    GLOBAL_FEATURES += 3
 
 OBSERVATION_SIZE = len(TERRITORY_NAMES) * FEATURES_PER_TERRITORY + GLOBAL_FEATURES
 
@@ -109,6 +119,7 @@ def encode_board(game, player_id=None):
             min(len(player.cards), 10) / 10.0,
         ])
     for continent_name in CONTINENT_NAMES:
+
         continent = map_continents[continent_name]
         names = continent.territories
         size = max(len(names), 1)
@@ -119,7 +130,23 @@ def encode_board(game, player_id=None):
                 for name in names
             )
             observation.append(controlled / size)
+
+    if EXTENDED_OBSERVATION:
+        player = game.get_player(player_id)
+        reinforcements = player.reinforcements
+        card_value = game.next_trade_value()
+
+        observation.extend([
+            float(
+                game.current_player.player_id == player_id
+                and game.captured_this_turn
+            ),
+            reinforcements / (reinforcements + 10.0),
+            card_value / (card_value + 10.0),
+        ])
+
     assert len(observation) == OBSERVATION_SIZE, f"Expected observation size {OBSERVATION_SIZE}, got {len(observation)}"
+
     return observation
 
 

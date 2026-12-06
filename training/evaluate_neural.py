@@ -320,12 +320,12 @@ def main():
         )
     )
 
-    if deployment_weights.is_file():
+    if args.deployment_controller == "neural" and deployment_weights.is_file():
         policy.deployment_model.load_weights(
             str(deployment_weights)
         )
         print(f"Loaded deployment policy: {deployment_weights}")
-    else:
+    elif args.deployment_controller == "neural":
         raise FileNotFoundError(
             f"Deployment checkpoint not found: {deployment_weights}"
         )

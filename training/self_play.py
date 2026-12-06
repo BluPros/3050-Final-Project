@@ -111,6 +111,22 @@ def select_training_opponents(snapshots, game_number,
                               mode="mixed"):
     """Choose the opponents for a training episode."""
 
+
+    # Different training modes for a training episode
+    if mode == "heuristic":
+        patterns = [
+            ("easy", "easy"),
+            ("easy", "easy"),
+            ("easy", "easy"),
+            ("easy", "medium"),
+        ]
+
+        pattern = patterns[
+            (game_number - 1) % len(patterns)
+        ]
+
+        return list(pattern), "+".join(pattern)
+
     if mode == "neural":
         return [
             random.choice(snapshots),
@@ -377,9 +393,6 @@ def play_self_play_game(learner, snapshots, game_number,
     deployment_trajectory = list(learner.deployment_trajectory)
     learner.deployment_trajectory = []
 
-    if len(attack_trajectory) > max_decisions:
-        attack_trajectory = attack_trajectory[-max_decisions:]
-
     winner_name = "No winner"
     winner_seat = None
 
@@ -520,6 +533,40 @@ def prepare_attack_gae(policy, episode):
         gamma = 1.0 if episode.get("victory_only", False) else 0.99
     )
 
+def prepare_attack_training_episode(policy, episode, max_decisions):
+    """Calculate full-trajectory GAE to use as a baseline before we sample training decisions."""
+
+    decisions = episode["attack_trajectory"]
+
+    advantages, returns = prepare_attack_gae(
+        policy, episode
+    )
+
+    full_count = len(decisions)
+
+    if full_count > max_decisions:
+        indices = sorted(
+            random.sample(range(full_count), max_decisions)
+        )
+    else:
+        indices = list(range(full_count))
+
+    episode["attack_trajectory"] = [
+        decisions[i] for i in indices
+    ]
+
+    episode["attack_advantages"] = [
+        advantages[i] for i in indices
+    ]
+
+    episode["attack_returns"] = [
+        returns[i] for i in indices
+    ]
+
+    print(
+        f"  GAE: {full_count} decisions | "
+        f"Training sample: {len(indices)}"
+    )
 
 def update_policy(policy, episodes):
     """
@@ -543,9 +590,13 @@ def update_policy(policy, episodes):
         value_losses = []
 
         for episode in usable:
-            advantages, returns = prepare_attack_gae(
-                policy, episode
-            )
+            if "attack_advantages" in episode:
+                advantages = episode["attack_advantages"]
+                returns = episode["attack_returns"]
+            else:
+                advantages, returns = prepare_attack_gae(
+                    policy, episode
+                )
 
             decision_policy_losses = []
             decision_value_losses = []
@@ -827,7 +878,7 @@ def main():
 
     parser.add_argument(
         "--opponents",
-        choices=["neural", "mixed"],
+        choices=["neural", "mixed", "heuristic"],
         default="mixed",
         help="Choose the training opponent population."
     )
@@ -921,7 +972,9 @@ def main():
 
     # Ensure that the opponents that are snapshots do not change
     snapshots = deque(maxlen=5)
-    snapshots.append(copy_policy(learner))
+
+    if args.opponents != "heuristic":
+        snapshots.append(copy_policy(learner))
 
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -941,6 +994,12 @@ def main():
             args.opponents,
             hard_deployment=args.hard_deployment,
             victory_only=args.victory_only
+        )
+
+        prepare_attack_training_episode(
+            learner,
+            episode,
+            args.max_decisions
         )
 
         batch.append(episode)
@@ -1016,7 +1075,11 @@ def main():
             batch.clear()
 
         # Bring a new frozen opponent in
-        if game_number % args.snapshot_every == 0:
+        if (
+            args.opponents != "heuristic"
+            and game_number % args.snapshot_every == 0
+        ):
+
             snapshots.append(copy_policy(learner))
 
             print(
