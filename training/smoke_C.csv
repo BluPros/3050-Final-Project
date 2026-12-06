@@ -1,0 +1,4 @@
+game,opponents,neural_seat,outcome,stop_reason,turns,actions,neural_decisions,attack_attempts,attack_stops,stop_rate,neural_territories,winner,battles,captures,attacker_losses,defender_losses,attacks_vs_stronger,dice_1,dice_2,dice_3,capture_rate,average_attacking_army,average_defending_army
+1,easy+medium,1,draw,turn_limit,500,14044,4458,4425,33,0.007,7,No winner,4425,1199,3088,3993,63,7,18,4400,0.271,704.14,153.62
+2,medium+hard,2,loss,eliminated,44,832,94,79,15,0.16,0,No winner,79,53,28,60,0,4,13,62,0.671,7.53,1.11
+3,hard+hard,3,win,victory,27,568,116,106,10,0.086,42,Neural Bot 3,106,59,53,75,2,4,10,92,0.557,11.33,1.29

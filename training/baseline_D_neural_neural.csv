@@ -1,0 +1,37 @@
+game,opponents,neural_seat,outcome,stop_reason,turns,actions,neural_decisions,attack_attempts,attack_stops,stop_rate,neural_territories,winner,battles,captures,attacker_losses,defender_losses,attacks_vs_stronger,dice_1,dice_2,dice_3,capture_rate,average_attacking_army,average_defending_army
+1,easy+medium,1,loss,eliminated,17,322,41,35,6,0.146,0,No winner,35,7,34,17,15,11,15,9,0.2,3.03,2.31
+2,easy+medium,2,loss,eliminated,26,475,70,61,9,0.129,0,No winner,61,21,42,46,22,16,15,30,0.344,4.52,3.08
+3,easy+medium,3,win,victory,55,1089,337,318,19,0.056,42,Neural Bot 3,318,113,201,241,66,26,22,270,0.355,19.98,6.85
+4,easy+medium,1,loss,eliminated,17,319,42,36,6,0.143,0,No winner,36,5,36,15,12,17,9,10,0.139,3.06,2.39
+5,easy+medium,2,loss,eliminated,44,727,113,98,15,0.133,0,No winner,98,39,65,66,13,19,21,58,0.398,6.16,2.46
+6,easy+medium,3,loss,eliminated,46,1002,229,210,19,0.083,0,Medium Bot 2,210,107,111,151,21,22,24,164,0.51,10.81,2.09
+7,easy+medium,1,loss,eliminated,26,454,86,76,10,0.116,0,Medium Bot 3,76,20,55,54,29,18,12,46,0.263,4.79,3.83
+8,easy+medium,2,loss,eliminated,28,446,71,61,10,0.141,0,Medium Bot 3,61,18,46,39,21,18,9,34,0.295,4.18,2.72
+9,easy+medium,3,win,victory,35,631,151,139,12,0.079,42,Neural Bot 3,139,62,74,99,5,18,13,108,0.446,18.63,1.6
+10,easy+medium,1,loss,eliminated,17,402,58,52,6,0.103,0,Medium Bot 3,52,23,26,45,12,15,15,22,0.442,3.56,1.96
+11,easy+medium,2,loss,eliminated,28,460,77,67,10,0.13,0,Medium Bot 3,67,14,47,52,26,21,13,33,0.209,4.13,7.01
+12,easy+medium,3,loss,eliminated,25,482,74,65,9,0.122,0,Medium Bot 2,65,25,38,48,14,15,15,35,0.385,4.12,2.6
+13,medium+hard,1,loss,eliminated,26,503,72,63,9,0.125,0,No winner,63,21,43,35,12,19,12,32,0.333,4.0,2.29
+14,medium+hard,2,loss,eliminated,27,531,77,67,10,0.13,0,Medium Bot 1,67,30,35,47,13,22,14,31,0.448,5.09,2.24
+15,medium+hard,3,loss,eliminated,19,395,44,38,6,0.136,0,No winner,38,12,25,23,10,15,10,13,0.316,3.08,1.68
+16,medium+hard,1,loss,eliminated,37,690,92,79,13,0.141,0,No winner,79,28,57,43,15,18,17,44,0.354,5.34,1.65
+17,medium+hard,2,loss,eliminated,29,536,81,70,11,0.136,0,Hard Bot 3,70,30,40,50,9,19,15,36,0.429,4.0,1.5
+18,medium+hard,3,loss,eliminated,21,424,48,41,7,0.146,0,No winner,41,23,23,32,6,12,9,20,0.561,4.17,1.78
+19,medium+hard,1,loss,eliminated,40,734,135,121,14,0.104,0,Medium Bot 2,121,50,74,78,17,18,16,87,0.413,6.6,1.75
+20,medium+hard,2,loss,eliminated,33,639,88,77,11,0.125,0,Medium Bot 1,77,27,53,57,18,19,14,44,0.351,5.36,4.57
+21,medium+hard,3,loss,eliminated,16,305,35,30,5,0.143,0,No winner,30,6,31,15,11,11,9,10,0.2,3.13,2.53
+22,medium+hard,1,loss,eliminated,23,441,62,54,8,0.129,0,No winner,54,15,38,40,17,15,16,23,0.278,4.09,5.17
+23,medium+hard,2,loss,eliminated,26,491,64,55,9,0.141,0,No winner,55,24,39,41,7,10,11,34,0.436,4.58,2.62
+24,medium+hard,3,loss,eliminated,150,4441,1631,1597,34,0.021,0,Medium Bot 1,1597,383,1167,1459,421,30,26,1541,0.24,79.89,50.96
+25,hard+hard,1,win,victory,28,561,119,108,11,0.092,42,Neural Bot 1,108,60,52,79,9,13,13,82,0.556,10.42,1.44
+26,hard+hard,2,loss,eliminated,32,717,130,118,12,0.092,0,Hard Bot 1,118,44,78,85,36,22,17,79,0.373,9.92,5.27
+27,hard+hard,3,loss,eliminated,120,3598,853,832,21,0.025,0,No winner,832,240,568,715,227,26,24,782,0.288,62.06,41.93
+28,hard+hard,1,loss,eliminated,18,381,55,48,7,0.127,0,Hard Bot 2,48,12,40,31,17,13,12,23,0.25,4.21,4.0
+29,hard+hard,2,loss,eliminated,19,414,58,51,7,0.121,0,Hard Bot 3,51,15,35,35,17,17,10,24,0.294,4.14,3.47
+30,hard+hard,3,loss,eliminated,33,604,82,70,12,0.146,0,Hard Bot 2,70,30,48,40,7,14,17,39,0.429,4.67,2.01
+31,hard+hard,1,loss,eliminated,25,490,64,55,9,0.141,0,Hard Bot 2,55,18,41,29,17,18,13,24,0.327,3.51,2.33
+32,hard+hard,2,loss,eliminated,21,452,57,50,7,0.123,0,No winner,50,18,35,26,8,14,12,24,0.36,4.0,1.46
+33,hard+hard,3,loss,eliminated,28,581,69,60,9,0.13,0,No winner,60,21,41,35,5,16,14,30,0.35,4.18,1.47
+34,hard+hard,1,loss,eliminated,15,376,47,41,6,0.128,0,Hard Bot 2,41,13,27,27,9,14,11,16,0.317,3.29,1.83
+35,hard+hard,2,loss,eliminated,23,467,59,51,8,0.136,0,No winner,51,22,32,33,8,15,14,22,0.431,3.71,1.73
+36,hard+hard,3,loss,eliminated,16,348,31,26,5,0.161,0,No winner,26,4,28,11,4,9,7,10,0.154,3.19,2.27
