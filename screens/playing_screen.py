@@ -323,6 +323,8 @@ class PlayingScreen(Screen):
                     self.playing_overlay.selected_dst
                 )
 
+        self.playing_overlay.draw_bot_shade(surface)
+        
         self.playing_overlay.draw_game_log(surface)
 
         # Draw popup after the game

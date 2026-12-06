@@ -205,6 +205,10 @@ class PlayingOverlay:
             self.deploy_widgets + self.attack_widgets + self.fortify_widgets
         )
 
+        player = self.game.current_player
+        if player is not None and player.is_bot:
+            return
+
         match self.game.phase:
             case "deploy":
                 self.show_widgets(self.deploy_widgets)
@@ -422,6 +426,13 @@ class PlayingOverlay:
             font_color=constants.TEXT_COLOR,
         )
 
+    def draw_bot_shade(self, surface):
+        player = self.game.current_player
+        if player is None or not player.is_bot:
+            return
+        shade = pygame.Surface((constants.PANEL_WIDTH, constants.PANEL_HEIGHT), pygame.SRCALPHA)
+        shade.fill(constants.GREY_OUT)
+        surface.blit(shade, (constants.PANEL_X_LEFT, constants.PANEL_Y_TOP))
 
     def draw_text(self, message, x, y, font_size, font_color=constants.TEXT_COLOR):
         # Make font object
