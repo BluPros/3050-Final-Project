@@ -2,6 +2,7 @@ from data.map_data import (
     territories as map_territories, continents as map_continents
 )
 
+from training.combat_features import tactical_features
 
 TERRITORY_NAMES = tuple(map_territories)
 TERRITORY_INDEX = {
@@ -21,7 +22,9 @@ GLOBAL_FEATURES = 3 * 3 + len(CONTINENT_NAMES) * 3
 
 OBSERVATION_SIZE = len(TERRITORY_NAMES) * FEATURES_PER_TERRITORY + GLOBAL_FEATURES
 
-ACTION_SIZE = len(TERRITORY_NAMES) * 2 + 4
+TACTICAL_FEATURES = 6
+
+ACTION_SIZE = (len(TERRITORY_NAMES) * 2 + 4 + TACTICAL_FEATURES)
 
 
 def encode_board(game):
@@ -150,13 +153,42 @@ def legal_attack_actions(game):
     return actions
 
 
-def encode_action(action):
+def legal_deployment_actions(game):
+    """Return territories where Neural can deploy troops."""
+    if game.phase != "deploy":
+        return []
+
+    player_id = game.current_player.player_id
+
+    return [
+        name
+        for name in TERRITORY_NAMES
+        if game.territories[name].owner_id == player_id
+    ]
+
+
+def encode_deployment_action(territory_name):
+    """Encode a reinforcement destination."""
+    values = [0.0] * len(TERRITORY_NAMES)
+
+    values[TERRITORY_INDEX[territory_name]] = 1.0
+
+    return values
+
+
+
+
+def encode_action(action, game=None):
     """Encode a candidate attack or the decision to stop."""
     values = [0.0] * ACTION_SIZE
 
     if action is None:
-        values[-1] = 1.0
+        stop_index = len(TERRITORY_NAMES) * 2 + 3
+        values[stop_index] = 1.0
         return values
+
+    if game is None:
+        raise ValueError("Game state is required to encode an action.")
 
     source_name, target_name, dice_count = action
 
@@ -169,9 +201,11 @@ def encode_action(action):
     dice_start = len(TERRITORY_NAMES) * 2
     values[dice_start + dice_count - 1] = 1.0
 
+    values[-TACTICAL_FEATURES:] = tactical_features(game, action)
+
     return values
 
 
 def encode_state_action(game, action):
     """Combine the board and a candidate action for a model."""
-    return encode_board(game) + encode_action(action)
+    return encode_board(game) + encode_action(action, game)

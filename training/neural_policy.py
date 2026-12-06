@@ -6,6 +6,8 @@ from training.observations import (
     ACTION_SIZE,
     encode_state_action,
     legal_attack_actions,
+    legal_deployment_actions,
+    encode_deployment_action,
     encode_board,
     encode_action,
 )
@@ -35,12 +37,30 @@ def create_value_model():
     ])
 
 
+DEPLOYMENT_INPUT_SIZE = (OBSERVATION_SIZE + 42)
+
+
+def create_deployment_model():
+    """Score legal reinforcement destinations."""
+    return tf.keras.Sequential([
+        tf.keras.Input(shape=(DEPLOYMENT_INPUT_SIZE,)),
+        tf.keras.layers.Dense(128, activation="relu"),
+        tf.keras.layers.Dense(64, activation="relu"),
+        tf.keras.layers.Dense(1),
+    ])
+
+
 class NeuralPolicy:
     """Use the neural network to score legal Risk attacks."""
 
     def __init__(self):
         self.model = create_model()
         self.value_model = create_value_model()
+        self.deployment_model = create_deployment_model()
+
+        self.deployment_optimizer = tf.keras.optimizers.Adam(
+            learning_rate=0.0001
+        )
 
         self.value_optimizer = tf.keras.optimizers.Adam(
             learning_rate=0.0001
@@ -51,7 +71,8 @@ class NeuralPolicy:
         )
         self.training = False
         self.explore = False
-        self.trajectory = []
+        self.attack_trajectory = []
+        self.deployment_trajectory = []
 
     def action_scores(self, game):
         """Return legal attacks and their network scores."""
@@ -63,7 +84,7 @@ class NeuralPolicy:
         board_features = encode_board(game)
 
         features = [
-            board_features + encode_action(action)
+            board_features + encode_action(action, game)
             for action in actions
         ]
 
@@ -77,7 +98,7 @@ class NeuralPolicy:
         return actions, tf.squeeze(scores, axis=-1)
 
     def choose_attack(self, game):
-        """Choose the highest-scoring legal attack."""
+        """Choose the highest-scoring legal attack using the attack network."""
         actions = legal_attack_actions(game)
 
         if not actions:
@@ -86,7 +107,7 @@ class NeuralPolicy:
         board_features = encode_board(game)
 
         features = [
-            board_features + encode_action(action)
+            board_features + encode_action(action, game)
             for action in actions
         ]
 
@@ -107,11 +128,52 @@ class NeuralPolicy:
 
         # Record experiences only for the network that is learning
         if self.training:
-            self.trajectory.append({
+            self.attack_trajectory.append({
                 "features": features,
                 "chosen_index": choice,
                 "action": actions[choice],
                 "reward": 0.0,
+            })
+
+        return actions[choice]
+
+
+    def choose_deployment(self, game):
+        """Use the deployment network to select a territory."""
+        actions = legal_deployment_actions(game)
+
+        if not actions:
+            return None
+
+        board_features = encode_board(game)
+
+        features = [
+            board_features + encode_deployment_action(name)
+            for name in actions
+        ]
+
+        inputs = tf.convert_to_tensor(
+            features, dtype=tf.float32
+        )
+
+        scores = tf.squeeze(
+            self.deployment_model(inputs, training=False),
+            axis=-1
+        )
+
+        if self.training or self.explore:
+            choice = int(
+                tf.random.categorical(
+                    scores[None, :], 1
+                )[0, 0]
+            )
+        else:
+            choice = int(tf.argmax(scores).numpy())
+
+        if self.training:
+            self.deployment_trajectory.append({
+                "features": features,
+                "chosen_index": choice,
             })
 
         return actions[choice]
