@@ -330,4 +330,3 @@ def main(): # pylint: disable=too-many-locals,too-many-branches,too-many-stateme
 
 if __name__ == "__main__":
     main()
-

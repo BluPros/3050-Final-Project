@@ -1,12 +1,15 @@
 import sys
 from pathlib import Path
-SYSTEM_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(SYSTEM_ROOT))
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pygame
 
 from game.game_state import Game
 from ui.map_screen import MapScreen
+
+SYSTEM_ROOT = Path(__file__).resolve().parent.parent
 
 
 SCREEN_WIDTH = 800

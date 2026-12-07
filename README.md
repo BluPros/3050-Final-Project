@@ -39,7 +39,7 @@ pip install -r requirements.txt
 ```
 
 **for development tools and neural bot (pytest, pylint, TensorFlow) use the following instead:**
-    
+
 ```
 pip install -r dev-requirements.txt
 ```
@@ -80,6 +80,8 @@ there, they can either click "New Game" to begin a new game from scratch, or the
 current game.
 
 The "Quit" button on the main menu screen safely exits the application.
+
+There are mutiple keybinds that help assist with playing or testing the game. 1-2-3 increase the speed of the bots, space advances the phase if possible, F9 ends the game and automatically makes the user the victor.
 ### Testing
 The following describes our available testing files and various acceptable terminal commands to run them.
 ```

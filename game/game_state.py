@@ -13,8 +13,9 @@ from game.cards import make_deck, valid_set, trade_value
 from game.player import Player
 from game.dice import RiskDice, compare_rolls
 from game.map_utils import connected
+from game.game_snapshot import GameSnapshotMixin
 
-class Game:
+class Game(GameSnapshotMixin):
     """Game class contains all required logic and plugs in most cooperating game elements"""
     def __init__(self):
         # This is a copy of all the territories in the game, with their
