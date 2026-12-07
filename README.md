@@ -35,7 +35,7 @@ venv\Scripts\activate
     - **this assumes using pip as your package manager**
     - dataclasses, pathlib, random, sys, typing, unittest are all in the python standard library
 ```
-pip install pygame pygame_widgets
+pip install requirements.txt
 ```
 
 ### Running
