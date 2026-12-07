@@ -1,10 +1,11 @@
 """Tests for dice.py. Run with: python -m unittest -v test_dice.py"""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
 import unittest
 from unittest.mock import call, patch
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from game.dice import RiskDice
 

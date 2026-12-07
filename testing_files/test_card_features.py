@@ -1,3 +1,4 @@
+import sys
 from game.game_state import Game
 from game.cards import Card, valid_set, trade_value
 from game.dice import RiskDice
@@ -151,8 +152,8 @@ def main():
         )
     )
 
-    if (pre_trades != game.card_trades or 
-        pre_reinforcements != player.reinforcements or 
+    if (pre_trades != game.card_trades or
+        pre_reinforcements != player.reinforcements or
         pre_hand != player.cards):
         fail("An invalid trade changed the game state.")
 

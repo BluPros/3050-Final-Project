@@ -3,12 +3,11 @@ import csv
 import random
 from contextlib import redirect_stdout
 from io import StringIO
+from importlib import import_module
 
 import constants
 from game.bot_ai import BotAI
 from game.game_state import Game
-from training.neural_bot import NeuralBot
-
 
 DIFFICULTIES = ("easy", "medium", "hard")
 MAX_ACTIONS = 50000
@@ -42,8 +41,8 @@ def create_game(include_neural=False, neural_policy=None):
 
     for player in game.players:
         if player.difficulty == "neural":
-            from training.neural_bot import NeuralBot
-            bots[player.player_id] = NeuralBot(policy=neural_policy)
+            neural_bot = import_module("training.neural_bot")
+            bots[player.player_id] = neural_bot.NeuralBot(policy=neural_policy)
             print(f"Created Neural bot: {player.name}")
         else:
             bots[player.player_id] = BotAI(difficulty=player.difficulty)
@@ -193,7 +192,8 @@ def simulate(game_number, include_neural=False, neural_policy=None):
         "neural_decisions": neural_decisions
     }
 
-# Main function to run multiple games and save their results this is useful for generating heuristic data for developing the
+# Main function to run multiple games and save their
+# results this is useful for generating heuristic data for developing the
 # AI strategies or a custom model
 def main():
     """Run multiple games and save their results."""

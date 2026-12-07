@@ -188,7 +188,10 @@ class BotAI:
             score += 5
 
         # -8 if the attack would leave the source territory vulnerable
-        other_enemies = [enemy for enemy in self.enemy_neighbors(game, source) if enemy.name != target.name]
+        other_enemies = [
+            enemy for enemy in self.enemy_neighbors(game, source)
+            if enemy.name != target.name
+        ]
 
         if other_enemies:
             strongest_enemy = max(enemy.troops for enemy in other_enemies)
