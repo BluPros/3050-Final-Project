@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pygame
-from constants import BACKGROUND_COLOR, BUTTON_COLOR, TEXT_COLOR
+from constants import BACKGROUND_COLOR, BUTTON_COLOR, TEXT_COLOR, FONT_STYLE
 from game.cards import valid_set
 
 
@@ -17,8 +17,8 @@ class CardsPopup:
         self.selected_card_ids = []
         self.message = ""
         self.player_id = None
-        self.font = pygame.font.SysFont("georgia", 20)
-        self.title_font = pygame.font.SysFont("georgia", 32)
+        self.font = pygame.font.SysFont(FONT_STYLE, 20)
+        self.title_font = pygame.font.SysFont(FONT_STYLE, 30)
 
         # Find the card images from the project folder
         if image_folder is None:
