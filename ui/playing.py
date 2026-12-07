@@ -94,10 +94,11 @@ class PlayingOverlay:
         self.moving_in = False
 
         # if owners are changing
-        self.map_limbo = False
+        self.map_limbo = False  
 
     def create_widgets(self):
         # Regular Buttons that show all the time.
+        button_font = pygame.font.SysFont(constants.FONT_STYLE, 20)
         self.widgets =[
             # End Phase button
             Button(self.surface, 810, 440, constants.PANEL_WIDTH, 40,
@@ -113,13 +114,17 @@ class PlayingOverlay:
 
             # Cards Menu Button
             Button(
-                    self.surface, constants.BANNER_X_LEFT + 210, 10, 80, 40,
-                    text="Cards",
-                    onClick=self.show_cards,
-                    inactiveColour=constants.BUTTON_COLOR,
-                    pressedColour=constants.WHITE,
-                    hoverColour=constants.BUTTON_HOVER_COLOR
-                )
+                self.surface,
+                constants.BANNER_X_LEFT + 210,
+                constants.BANNER_Y_TOP + constants.BANNER_HEIGHT // 2 - 20,
+                80, 40,
+                text="Cards",
+                font=button_font,
+                onClick=self.show_cards,
+                inactiveColour=constants.BUTTON_COLOR,
+                pressedColour=constants.WHITE,
+                hoverColour=constants.BUTTON_HOVER_COLOR
+            ),
         ]
 
         # Deployment Phase widgets

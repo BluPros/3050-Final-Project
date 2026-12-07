@@ -1,0 +1,165 @@
+[1mdiff --git a/screens/playing_screen.py b/screens/playing_screen.py[m
+[1mindex 00cf46f..d87b35d 100644[m
+[1m--- a/screens/playing_screen.py[m
+[1m+++ b/screens/playing_screen.py[m
+[36m@@ -8,7 +8,6 @@[m [mfrom ui.playing import PlayingOverlay[m
+ [m
+ # Playing Screen[m
+ [m
+[31m-[m
+ class PlayingScreen(Screen):[m
+     def __init__(self, manager, window_width, window_height):[m
+         super().__init__(manager)[m
+[36m@@ -21,7 +20,6 @@[m [mclass PlayingScreen(Screen):[m
+         self.widgets = self.playing_overlay.widgets[m
+ [m
+         # TESTING FOR OWNERSHIP OVERLAY[m
+[31m-[m
+         self.game.add_player([m
+             "Player 1",[m
+             constants.PLAYER_RED[m
+[36m@@ -45,8 +43,16 @@[m [mclass PlayingScreen(Screen):[m
+             is_bot=True[m
+         )[m
+ [m
+[32m+[m[32m        self.dice_font = pygame.font.Font(None, 28)[m
+[32m+[m
+[32m+[m[32m        self.roll_button_rect = pygame.Rect(680, 620, 160, 45)[m
+[32m+[m
+         self.game.start_setup()[m
+ [m
+[32m+[m[32m        self.attacker_rolls = [][m
+[32m+[m[32m        self.defender_rolls = [][m
+[32m+[m[32m        self.dice_error = ""[m
+[32m+[m
+         print("Game started")[m
+         print("Current player:", self.game.current_player.name)[m
+         print("Current phase:", self.game.phase)[m
+[36m@@ -112,13 +118,73 @@[m [mclass PlayingScreen(Screen):[m
+                     f"Phase: {self.game.phase}"[m
+                 )[m
+ [m
+[32m+[m[32m        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:[m
+[32m+[m[41m            [m
+[32m+[m[32m            if self.roll_button_rect.collidepoint(event.pos):[m
+[32m+[m[32m                print("Roll Dice button clicked")[m
+[32m+[m[32m                return[m
+[32m+[m
+     def draw(self, surface):[m
+[32m+[m[32m        # Clear the previous frame before drawing anything else[m
+         surface.fill(constants.BACKGROUND_COLOR)[m
+[32m+[m
+[32m+[m[32m        # Draw the map[m
+         self.map_screen.draw(surface)[m
+[32m+[m
+[32m+[m[32m        # Draw the existing game overlay and player information[m
+         self.playing_overlay.draw(surface)[m
+[32m+[m
+         for player in self.game.players:[m
+             player.draw(surface)[m
+ [m
+[32m+[m[32m        # Draw the dice panel after the other screen elements[m
+[32m+[m[32m        pygame.draw.rect([m
+[32m+[m[32m            surface,[m
+[32m+[m[32m            (221, 191, 138),[m
+[32m+[m[32m            pygame.Rect(820, 60, 250, 250),[m
+[32m+[m[32m            border_radius=8,[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        # Draw the attacker's stored dice results[m
+[32m+[m[32m        for index, value in enumerate(self.attacker_rolls):[m
+[32m+[m[32m            self.draw_die([m
+[32m+[m[32m                surface,[m
+[32m+[m[32m                value,[m
+[32m+[m[32m                840 + index * 60,[m
+[32m+[m[32m                100,[m
+[32m+[m[32m                color=(220, 90, 90),[m
+[32m+[m[32m            )[m
+[32m+[m
+[32m+[m[32m        # Draw the defender's stored dice results[m
+[32m+[m[32m        for index, value in enumerate(self.defender_rolls):[m
+[32m+[m[32m            self.draw_die([m
+[32m+[m[32m                surface,[m
+[32m+[m[32m                value,[m
+[32m+[m[32m                840 + index * 60,[m
+[32m+[m[32m                170,[m
+[32m+[m[32m                color=(235, 235, 235),[m
+[32m+[m[32m            )[m
+[32m+[m
+[32m+[m[32m        # Draw the Roll Dice button[m
+[32m+[m[32m        pygame.draw.rect([m
+[32m+[m[32m            surface,[m
+[32m+[m[32m            (139, 100, 65),[m
+[32m+[m[32m            self.roll_button_rect,[m
+[32m+[m[32m            border_radius=6,[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        # Center the label inside the button[m
+[32m+[m[32m        label = self.dice_font.render([m
+[32m+[m[32m            "Roll Dice",[m
+[32m+[m[32m            True,[m
+[32m+[m[32m            (0, 0, 0),[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        surface.blit([m
+[32m+[m[32m            label,[m
+[32m+[m[32m            label.get_rect(center=self.roll_button_rect.center),[m
+[32m+[m[32m        )[m
+[32m+[m
+     def update(self):[m
+         self.map_screen.update()[m
+ [m
+[36m@@ -192,4 +258,50 @@[m [mclass PlayingScreen(Screen):[m
+ [m
+     def on_enter(self):[m
+         for widget in self.widgets:[m
+[31m-            widget.show()[m
+\ No newline at end of file[m
+[32m+[m[32m            widget.show()[m
+[32m+[m
+[32m+[m[32m    def draw_die(self, surface, value, x, y, size=50, color=(240, 240, 240)):[m
+[32m+[m[32m        if value not in range(1, 7):[m
+[32m+[m[32m            raise ValueError("Die value must be between 1 and 6.")[m
+[32m+[m
+[32m+[m[32m        # Define the die's position and dimensions[m
+[32m+[m[32m        rect = pygame.Rect(x, y, size, size)[m
+[32m+[m
+[32m+[m[32m        # Draw the die's background with rounded corners[m
+[32m+[m[32m        pygame.draw.rect(surface, color, rect, border_radius=8)[m
+[32m+[m
+[32m+[m[32m        # Draw a dark outline around the die[m
+[32m+[m[32m        pygame.draw.rect([m
+[32m+[m[32m            surface,[m
+[32m+[m[32m            (30, 30, 30),[m
+[32m+[m[32m            rect,[m
+[32m+[m[32m            width=2,[m
+[32m+[m[32m            border_radius=8,[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        # Define the dot locations for each possible die value.[m
+[32m+[m[32m        pip_positions = {[m
+[32m+[m[32m            1: [(1, 1)],[m
+[32m+[m[32m            2: [(0, 0), (2, 2)],[m
+[32m+[m[32m            3: [(0, 0), (1, 1), (2, 2)],[m
+[32m+[m[32m            4: [(0, 0), (2, 0), (0, 2), (2, 2)],[m
+[32m+[m[32m            5: [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)],[m
+[32m+[m[32m            6: [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)],[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        # Convert the grid positions into pixel offsets inside the die[m
+[32m+[m[32m        # Dots sit at one-quarter, one-half, or three-quarters of its size[m
+[32m+[m[32m        offsets = [size // 4, size // 2, 3 * size // 4][m
+[32m+[m
+[32m+[m[32m        # Draw only the dots needed for the current die value.[m
+[32m+[m[32m        for column, row in pip_positions[value]:[m
+[32m+[m[32m            # Add the die's screen position to the dot's internal offsets.[m
+[32m+[m[32m            center = (x + offsets[column], y + offsets[row])[m
+[32m+[m
+[32m+[m[32m            # Scale the dot radius with the die size, with a minimum of 2 pixels.[m
+[32m+[m[32m            pygame.draw.circle([m
+[32m+[m[32m                surface,[m
+[32m+[m[32m                (20, 20, 20),[m
+[32m+[m[32m                center,[m
+[32m+[m[32m                max(2, size // 12),[m
+[32m+[m[32m            )[m
+\ No newline at end of file[m
