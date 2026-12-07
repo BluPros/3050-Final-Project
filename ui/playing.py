@@ -94,9 +94,7 @@ class PlayingOverlay:
         self.moving_in = False
 
         # if owners are changing
-        self.map_limbo = False
-
-    
+        self.map_limbo = False  
 
     def create_widgets(self):
         # Regular Buttons that show all the time.
