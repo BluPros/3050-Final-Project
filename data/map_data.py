@@ -1,3 +1,6 @@
+"""
+This file contains data for all the territories and continents in Risk.
+"""
 from game.territory import Territory
 from game.continent import Continent
 

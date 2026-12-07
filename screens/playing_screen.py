@@ -4,9 +4,9 @@ import os
 import pygame
 import constants
 from game.save_game import save_game, delete_save
-from screens.base_screen import Screen
 from game.game_state import Game
 from game.bot_ai import BotAI
+from screens.base_screen import Screen
 from ui.playing import PlayingOverlay
 from ui.map_screen import MapScreen
 from ui.popups.cards_popup import CardsPopup
@@ -22,6 +22,7 @@ class PlayingScreen(Screen):
         # Create the game object to store the state of the game, including players and territories
         self.game = Game()
         self.last_phase = self.game.phase
+        self.last_turn_index = None
 
         # Create the playing overlay
         self.playing_overlay = PlayingOverlay(
@@ -335,14 +336,12 @@ class PlayingScreen(Screen):
 
             case "attack":
                 self.playing_overlay.draw_attack(
-                    self.game.current_player,
                     self.playing_overlay.selected_src,
                     self.playing_overlay.selected_dst
                 )
 
             case "fortify":
                 self.playing_overlay.draw_fortify(
-                    self.game.current_player,
                     self.playing_overlay.selected_src,
                     self.playing_overlay.selected_dst
                 )

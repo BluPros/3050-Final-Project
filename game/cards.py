@@ -1,5 +1,7 @@
-# Defines Risk cards and helpers for decks, hands, and trades
-# Territory symbols match the symbols on the card images
+"""
+Defines Risk cards and helpers for decks, hands, and trades
+Territory symbols match the symbols on the card images
+"""
 
 from dataclasses import dataclass, asdict
 from itertools import combinations, product
@@ -53,7 +55,7 @@ TERRITORY_SYMBOLS = {
     "Yakutsk": "artillery",
 }
 
-# Stores the ID, territory, and symbol of a card
+
 @dataclass(frozen=True)
 class Card:
     """Represents a single Risk card"""
@@ -61,13 +63,13 @@ class Card:
     territory: str | None
     symbol: str
 
-    # Returns the card as a dictionary
     def to_dict(self):
+        """Returns the card as a dictionary"""
         return asdict(self)
 
 
-# Creates one card per territory and two wild cards
 def make_deck(territories):
+    """Creates one card per territory and two wild cards"""
     cards = []
 
     # Use the symbol shown on each card image
@@ -100,8 +102,9 @@ def make_deck(territories):
 
     return cards
 
-# Shuffles the deck in place
+
 def shuffle_deck(deck, rng=None):
+    """Shuffles the deck in place"""
     if rng is None:
         rng = random
 
@@ -109,8 +112,8 @@ def shuffle_deck(deck, rng=None):
     return deck
 
 
-# Draws the last card and refills from discards if needed
 def draw_card(deck, discard_pile=None, rng=None):
+    """Draws the last card and refills from discards if needed"""
     if not deck and discard_pile:
         deck.extend(discard_pile)
         discard_pile.clear()
@@ -122,8 +125,8 @@ def draw_card(deck, discard_pile=None, rng=None):
     return deck.pop()
 
 
-# Checks whether three different cards form a valid set
 def valid_set(cards):
+    """Checks whether three different cards form a valid set"""
     if len(cards) != 3:
         return False
 
@@ -154,14 +157,14 @@ def valid_set(cards):
     for values in product(*options):
         symbol_count = len(set(values))
 
-        if symbol_count == 1 or symbol_count == 3:
+        if symbol_count == 1 or symbol_count == 3: # pylint: disable=consider-using-in
             return True
 
     return False
 
 
-# Finds every valid three-card set in a hand
 def find_valid_sets(hand):
+    """Finds every valid three-card set in a hand"""
     return [
         list(cards)
         for cards in combinations(hand, 3)
@@ -169,16 +172,16 @@ def find_valid_sets(hand):
     ]
 
 
-# Checks whether a hand has a valid set
 def has_valid_set(hand):
+    """Checks whether a hand has a valid set"""
     return any(
         valid_set(cards)
         for cards in combinations(hand, 3)
     )
 
 
-# Calculates the reward using the global trade count
 def trade_value(previous_trades):
+    """Calculates the reward using the global trade count"""
     if (
         not isinstance(previous_trades, int)
         or isinstance(previous_trades, bool)
@@ -195,8 +198,8 @@ def trade_value(previous_trades):
     return 15 + 5 * (previous_trades - 5)
 
 
-# Removes a valid set from the hand and returns its reward
 def redeem_cards(hand, selected_cards, previous_trades, discard_pile):
+    """Removes a valid set from the hand and returns its reward"""
     selected_cards = list(selected_cards)
 
     # Reject invalid trades before changing any lists

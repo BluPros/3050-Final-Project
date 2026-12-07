@@ -1,3 +1,8 @@
+"""
+This file contains the Confirmation Popup class.
+The confirmation popup is used when the player is creating a new game to confirm all players and
+their attributes.
+"""
 from pygame_widgets.button import Button
 from ui.popups.popup import PopUp
 from constants import BUTTON_COLOR, WHITE, BUTTON_HOVER_COLOR
@@ -37,6 +42,7 @@ class ConfirmationPopUp(PopUp):
         self.confirm_button.hide()
 
     def show(self, message, on_confirm=None):
+        """This method shows the popup on the screen."""
         super().show(message)
         self.on_confirm = on_confirm
 
@@ -44,17 +50,20 @@ class ConfirmationPopUp(PopUp):
         self.confirm_button.show()
 
     def hide(self):
+        """This method removes the popup from the screen."""
         super().hide()
         self.back_button.hide()
         self.confirm_button.hide()
         self.on_confirm = None
 
     def confirm(self):
+        """Confirm that all players and their attributes are correct and starts the game."""
         if self.on_confirm:
             callback = self.on_confirm
             self.hide()
             callback()
 
     def draw(self):
+        """Draw the popup on the screen."""
         if self.visible:
             super().draw()

@@ -74,7 +74,7 @@ class NewGameMenu:
                     hoverColour=BUTTON_HOVER_COLOR),
             # remove Bot Button
             Button(self.surface, 860, 220, 40, 40,
-                   text="-", onClick=lambda: self.remove_bot(),
+                   text="-", onClick= self.remove_bot(),
                    inactiveColour=BUTTON_COLOR,
                     pressedColour=WHITE,
                     hoverColour=BUTTON_HOVER_COLOR),

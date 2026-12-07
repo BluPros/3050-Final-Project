@@ -7,7 +7,6 @@ from pygame_widgets.button import Button
 from pygame_widgets.textbox import TextBox
 
 from constants import (
-    GRAY,
     PLAYER_COLORS,
     BOT_ICON_COLOR,
     TEXT_COLOR,

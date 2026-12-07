@@ -69,7 +69,8 @@ class BotAI:
         )
 
     def remaining_continent_enemy_territories(self, game, continent_name):
-        """Get the enemy territories in the given continent that are not owned by the current player."""
+        """Get the enemy territories in the given continent that are not owned by the current
+        player."""
         player_id = game.current_player.player_id
         continent = continents[continent_name]
 
@@ -128,7 +129,8 @@ class BotAI:
         return score
 
     def fortify_source_score(self, game, territory):
-        """Calculate a score for fortifying troops from the given source territory to the destination territory."""
+        """Calculate a score for fortifying troops from the given source territory to the
+        destination territory."""
         score = 0
 
         enemies = self.enemy_neighbors(game, territory)
@@ -158,7 +160,7 @@ class BotAI:
         advantage = attacking_troops - target.troops
         enemy_territory_count = self.count_player_territories(game, target.owner_id)
 
-        # +20 if the target player has only one territory, +8 if they have three or fewer territories
+        # +20 if the target player has only 1 territory, +8 if they have three or fewer territories
         if enemy_territory_count == 1:
             score += 20
         elif enemy_territory_count <= 3:

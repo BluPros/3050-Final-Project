@@ -1,5 +1,7 @@
-# Make a Screen base class to ensure the interface required for GameStateManager
-# is explicit
+"""
+Make a Screen base class to ensure the interface required for 
+GameStateManager is explicit
+"""
 
 class Screen:
     """Defines the base interface for all screens in the game."""
@@ -8,20 +10,20 @@ class Screen:
         self.widgets = []
 
     def on_enter(self):
+        """Update widgets on enter"""
         for widget in self.widgets:
             widget.show()
 
     def on_exit(self):
+        """On exit events, defaults to hiding widgets"""
         for widget in self.widgets:
             widget.hide()
 
-    # Should be non-widget events
     def handle_event(self, event):
-        pass
+        """Should be non-widget events"""
 
     def draw(self, surface):
-        pass
+        """Draw functionality"""
 
-    # Should be non-widget updates
     def update(self):
-        pass
+        """Should be non-widget updates"""

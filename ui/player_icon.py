@@ -157,4 +157,3 @@ class PlayerIcon:
     def set_rgb_fields(self, color):
         for rgb_input, value in zip(self.rgb_inputs, color):
             rgb_input.setText(str(value))
-

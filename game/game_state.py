@@ -5,6 +5,7 @@ can expose overall game functionality:
 from copy import deepcopy
 import random
 import json
+from itertools import combinations
 
 import constants
 from data.map_data import territories as map_territories
@@ -120,7 +121,7 @@ class Game:
             "pending_conquest": dict(self.pending_conquest) if self.pending_conquest else None,
             "fortified_this_turn":self.fortified_this_turn
         }
-        
+
         players = [
             {
                 "player_id": player.player_id,
@@ -1000,7 +1001,6 @@ class Game:
 
     # Returns valid card ID selections for the current player
     def available_card_sets(self):
-        from itertools import combinations
 
         player = self.current_player
 
