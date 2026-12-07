@@ -1,3 +1,5 @@
+"""Playing Screen"""
+
 import random
 import os
 
@@ -10,8 +12,6 @@ from screens.base_screen import Screen
 from ui.playing import PlayingOverlay
 from ui.map_screen import MapScreen
 from ui.popups.cards_popup import CardsPopup
-
-# Playing Screen
 
 
 class PlayingScreen(Screen):
@@ -70,6 +70,7 @@ class PlayingScreen(Screen):
 
 
     def configure_game(self, player_settings, randomized_assignment=False):
+        """Update playing screen with New Game configuration"""
         # Create a Game object for every new match
         self.game = Game()
 
@@ -107,11 +108,15 @@ class PlayingScreen(Screen):
         os.environ["RISK_EXTENDED_OBSERVATION"] = "1"
 
         # Load TensorFlow only when neural gameplay is requested to increase preformance.
-        from training.neural_bot import GameplayNeuralBot
+        from training.neural_bot import GameplayNeuralBot # pylint: disable=import-outside-toplevel
 
         return GameplayNeuralBot()
 
     def _attach_game(self):
+        """
+        Connect self.game to the UI and reset per-game state after new game
+        or save is loaded.
+        """
         self.bot_ais = {
             player.player_id: self._create_bot(player)
             for player in self.game.players if player.is_bot
@@ -158,12 +163,13 @@ class PlayingScreen(Screen):
 
 
     def load_game(self, path):
+        """load json and attach game"""
         self.game = Game.load(path)
         self._attach_game()
 
 
-    # Advance the game to the next phase if possible
     def advance_phase(self):
+        """Advance the game to the next phase if possible"""
         if not self.game.game_started:
             return
 
@@ -190,7 +196,7 @@ class PlayingScreen(Screen):
             print("Cannot advance phase yet.")
 
     def handle_event(self, event):
-        # Handle dice input before the map
+        """Handle dice input before the map"""
         if self.playing_overlay.handle_dice_event(event):
             return
 
@@ -281,7 +287,9 @@ class PlayingScreen(Screen):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             self.manager.change_screen("menu")
             return
+
     def draw(self, surface):
+        """Draw playing_screen"""
         # Draw the background
         surface.fill(constants.BACKGROUND_COLOR)
         self.map_screen.frozen_troops = (
@@ -358,6 +366,7 @@ class PlayingScreen(Screen):
         self.playing_overlay.draw_dice_popup(surface)
 
     def update(self):
+        """Update dice, cards, other playing screen features on update"""
         # Update the dice animation while gameplay is paused
         if self.playing_overlay.dice_popup:
             self.playing_overlay.update_dice()
@@ -576,6 +585,7 @@ class PlayingScreen(Screen):
             self.advance_phase()
 
     def on_enter(self):
+        """Update screen on enter from other screen"""
         super().on_enter()
 
         self.playing_overlay.show_widgets(self.playing_overlay.widgets)
@@ -585,6 +595,7 @@ class PlayingScreen(Screen):
         self.playing_overlay.update_phase_widgets()
 
     def on_exit(self):
+        """On screen change/exit, update and hide features"""
         super().on_exit()
 
         # Close the cards popup when leaving the screen
@@ -601,9 +612,9 @@ class PlayingScreen(Screen):
             + self.playing_overlay.fortify_widgets
         )
 
-    # Kind of awkward having this here, but since the playing screen has a game overlay
-    # and a playing overlay, we need functions to communicate between the two.
+
     def deploy_troops(self):
+        """Update counts, territory counts, map counts, troop related flags"""
         territory = self.playing_overlay.selected_src
         count = self.playing_overlay.deploy_troop_counter
 
@@ -624,6 +635,7 @@ class PlayingScreen(Screen):
                     self.advance_phase()
 
     def initiate_attack(self):
+        """Validate attack params and update attack results"""
 
         src = self.playing_overlay.selected_src
         dst = self.playing_overlay.selected_dst
@@ -671,6 +683,7 @@ class PlayingScreen(Screen):
                 self.playing_overlay.attack_widgets[0].setText("Confirm Move In")
 
     def fortify_troops(self):
+        """Validate fortify params -> check -> advance phase"""
         src = self.playing_overlay.selected_src
         dst = self.playing_overlay.selected_dst
         count = self.playing_overlay.fortify_troop_counter
@@ -692,8 +705,9 @@ class PlayingScreen(Screen):
             self.playing_overlay.clear_selection()
             self.advance_phase()
 
-    # Opens the current player's cards
+
     def show_cards(self):
+        """Opens the current player's cards"""
         player = self.game.current_player
 
         if player is None or player.is_bot:
@@ -709,8 +723,9 @@ class PlayingScreen(Screen):
 
         self.cards_popup.show()
 
-    # Restores the controls after closing the popup
+
     def restore_card_controls(self):
+        """Restores the controls after closing the popup"""
         self.map_screen.rebuild_ownership_overlay()
         self.playing_overlay.show_widgets(self.widgets)
         self.playing_overlay.update_phase_widgets()
