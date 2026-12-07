@@ -22,7 +22,7 @@ def save_game(game, path=DEFAULT_SAVE):
 
     tmp_path = path + ".tmp"
 
-    with open(tmp_path, "w") as tmp:
+    with open(tmp_path, "w", encoding="utf-8") as tmp:
         json.dump(game.state_snapshot(), tmp)
 
     os.replace(tmp_path, path)

@@ -2,6 +2,7 @@
 
 import random
 import os
+from importlib import import_module
 
 import pygame
 import constants
@@ -108,9 +109,9 @@ class PlayingScreen(Screen):
         os.environ["RISK_EXTENDED_OBSERVATION"] = "1"
 
         # Load TensorFlow only when neural gameplay is requested to increase preformance.
-        from training.neural_bot import GameplayNeuralBot # pylint: disable=import-outside-toplevel
+        neural_bot = import_module("training.neural_bot")
 
-        return GameplayNeuralBot()
+        return neural_bot.GameplayNeuralBot()
 
     def _attach_game(self):
         """

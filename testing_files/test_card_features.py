@@ -1,7 +1,4 @@
-"""Test all card-related features"""
-
 import sys
-
 from game.game_state import Game
 from game.cards import Card, valid_set, trade_value
 from game.dice import RiskDice
@@ -333,3 +330,4 @@ def main(): # pylint: disable=too-many-locals,too-many-branches,too-many-stateme
 
 if __name__ == "__main__":
     main()
+

@@ -66,6 +66,11 @@ initial setup phase, where they select territories they want, and then reinforce
 claimed. After the initial setup phase, player's take turns in going through Risk's "Deploy", "Attack", and "Fortify"
 phases. Instructions for each of these phases are noted in the panel on the right-hand side of the screen.
 
+There are 4 bot difficulties. 3 are from a heuristic that we made. Hard always utilizes the heuristic while
+medium and easy have increasingly higher chances of making random moves. Neural is a bot that was trained using a
+headless simulation of our game. Neural only works with 3 players (including itself) as that was the player count
+it was initially trained on.
+
 There is a "Help" button on the playing screen and the main menu. When clicked, the user can cycle through different
 instructions pages. When leaving this screen using the "Exit" button, the user is moved back to either the playing
 screen or the main menu, depending on where they were when entering the instructions menu.
