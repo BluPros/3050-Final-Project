@@ -16,28 +16,32 @@ class MenuScreen(Screen):
         button_width = 200
         button_height = 60
         button_spacing = 20
-        self.center_x = center_x = (window_width - button_width) // 2
-        self.center_y = center_y = (window_height - button_height) // 2
+        grid_width = 2 * button_width + button_spacing
+        left_x = (window_width - grid_width) // 2
+        right_x = left_x + button_width + button_spacing
+        self.center_x = window_width // 2
+        self.center_y = top_y = (window_height - button_height) // 2
+        bottom_y = top_y + button_height + button_spacing
 
 
         # store buttons in self.widgets which hides and shows automatically
         self.widgets = [
-            Button(manager.screen, center_x, center_y,
+            Button(manager.screen, left_x, top_y,
                    button_width, button_height,
                    text="New Game", onClick=lambda: manager.change_screen("new_game"),
                    inactiveColour=constants.BUTTON_COLOR, pressedColour=constants.WHITE,
                    hoverColour=constants.BUTTON_HOVER_COLOR),
-            Button(manager.screen, center_x, center_y + (button_height + button_spacing),
+            Button(manager.screen, right_x, top_y,
                    button_width, button_height,
                    text="Continue", onClick=manager.resume_or_new_game,
                    inactiveColour=constants.BUTTON_COLOR, pressedColour=constants.WHITE,
                    hoverColour=constants.BUTTON_HOVER_COLOR),
-            Button(manager.screen, center_x, center_y + 2 * (button_height + button_spacing),
+            Button(manager.screen, left_x, bottom_y,
                    button_width, button_height,
                    text="Help", onClick=lambda: manager.change_screen("instructions"),
                    inactiveColour=constants.BUTTON_COLOR, pressedColour=constants.WHITE,
                    hoverColour=constants.BUTTON_HOVER_COLOR),
-            Button(manager.screen, center_x, center_y + 3 * (button_height + button_spacing),
+            Button(manager.screen, right_x, bottom_y,
                    button_width, button_height,
                    text="Quit", onClick=manager.quit_game,
                    inactiveColour=constants.BUTTON_COLOR, pressedColour=constants.WHITE,
