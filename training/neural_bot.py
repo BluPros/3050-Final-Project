@@ -6,8 +6,6 @@ from training.neural_policy import NeuralPolicy
 class NeuralBot:
     """Use a neural policy for attacks and Hard AI for other phases."""
 
-    #TODO: Consider using a neural network for all phases, not just attacks.
-
     def __init__(self, policy=None):
         self.heuristic = BotAI(difficulty="hard")
         self.policy = policy if policy is not None else NeuralPolicy()

@@ -71,6 +71,9 @@ def play_game(policy, max_decisions=48, train=True):
                     and attack_count <= MAX_ATTACKS_PER_TURN
                 )
 
+                before_troops = {}
+                previous_decisions = 0
+
                 if neural_attack:
                     before_troops = {
                         name: territory.troops
@@ -217,24 +220,23 @@ def update_policy(policy, games):
         losses = []
 
         for experience in experiences:
-          inputs = tf.convert_to_tensor(
-              experience["features"],
+            inputs = tf.convert_to_tensor(
+                experience["features"],
                 dtype=tf.float32
             )
 
-          logits = tf.squeeze(
-              policy.model(inputs, training=True),
+            logits = tf.squeeze(
+                policy.model(inputs, training=True),
                 axis=-1
             )
 
-          log_probs = tf.nn.log_softmax(logits)
+            log_probs = tf.nn.log_softmax(logits)
 
-          chosen_log_prob = log_probs[experience["chosen_index"]]
+            chosen_log_prob = log_probs[experience["chosen_index"]]
 
-          advantage = experience["return"] - baseline
+            advantage = experience["return"] - baseline
 
-          losses.append(-advantage * chosen_log_prob)
-
+            losses.append(-advantage * chosen_log_prob)
         loss = tf.reduce_mean(tf.stack(losses))
 
     gradients = tape.gradient(loss, policy.model.trainable_variables)
@@ -264,7 +266,7 @@ def update_policy(policy, games):
 
     # Update the baseline for future advantage calculations.
     batch_mean = sum(returns) / len(returns)
-    policy.reward_baseline = (0.9 * baseline + 0.1 * batch_mean)
+    policy.reward_baseline = 0.9 * baseline + 0.1 * batch_mean
 
     return float(loss.numpy())
 

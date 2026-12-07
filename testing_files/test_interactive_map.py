@@ -5,11 +5,12 @@ sys.path.insert(0, str(SYSTEM_ROOT))
 
 import pygame
 
+from game.game_state import Game
 from ui.map_screen import MapScreen
 
 
 SCREEN_WIDTH = 800
-SCREEN_HEIGHT = 533
+SCREEN_HEIGHT = 593
 
 VISIBLE_MAP = SYSTEM_ROOT / "assets" / "maps" / "risk_map_original.png"
 MASK_MAP = SYSTEM_ROOT / "assets" / "maps" / "risk_map_mask.png"
@@ -31,7 +32,8 @@ def main():
 
     map_screen = MapScreen(
         VISIBLE_MAP,
-        MASK_MAP
+        MASK_MAP,
+        Game()
     )
 
     running = True

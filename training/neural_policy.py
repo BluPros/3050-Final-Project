@@ -1,10 +1,9 @@
-
+import keras
 import tensorflow as tf
 
 from training.observations import (
     OBSERVATION_SIZE,
     ACTION_SIZE,
-    encode_state_action,
     legal_attack_actions,
     legal_deployment_actions,
     encode_deployment_action,
@@ -17,11 +16,11 @@ INPUT_SIZE = OBSERVATION_SIZE + ACTION_SIZE
 
 def create_model():
     """Create a neural network that scores possible attacks."""
-    return tf.keras.Sequential([
-        tf.keras.Input(shape=(INPUT_SIZE,)),
-        tf.keras.layers.Dense(128, activation="relu"),
-        tf.keras.layers.Dense(64, activation="relu"),
-        tf.keras.layers.Dense(1)
+    return keras.Sequential([
+        keras.Input(shape=(INPUT_SIZE,)),
+        keras.layers.Dense(128, activation="relu"),
+        keras.layers.Dense(64, activation="relu"),
+        keras.layers.Dense(1)
     ])
 
 
@@ -29,24 +28,24 @@ def create_value_model():
     """
     Going to use a value model to evaluate the outcome of the current board position
     """
-    return tf.keras.Sequential([
-        tf.keras.Input(shape=(OBSERVATION_SIZE,)),
-        tf.keras.layers.Dense(128, activation="relu"),
-        tf.keras.layers.Dense(64, activation="relu"),
-        tf.keras.layers.Dense(1, activation="tanh"),
+    return keras.Sequential([
+        keras.Input(shape=(OBSERVATION_SIZE,)),
+        keras.layers.Dense(128, activation="relu"),
+        keras.layers.Dense(64, activation="relu"),
+        keras.layers.Dense(1, activation="tanh"),
     ])
 
 
-DEPLOYMENT_INPUT_SIZE = (OBSERVATION_SIZE + 42)
+DEPLOYMENT_INPUT_SIZE = OBSERVATION_SIZE + 42
 
 
 def create_deployment_model():
     """Score legal reinforcement destinations."""
-    return tf.keras.Sequential([
-        tf.keras.Input(shape=(DEPLOYMENT_INPUT_SIZE,)),
-        tf.keras.layers.Dense(128, activation="relu"),
-        tf.keras.layers.Dense(64, activation="relu"),
-        tf.keras.layers.Dense(1),
+    return keras.Sequential([
+        keras.Input(shape=(DEPLOYMENT_INPUT_SIZE,)),
+        keras.layers.Dense(128, activation="relu"),
+        keras.layers.Dense(64, activation="relu"),
+        keras.layers.Dense(1),
     ])
 
 
@@ -78,15 +77,15 @@ class NeuralPolicy:
         self.value_model = create_value_model()
         self.deployment_model = create_deployment_model()
 
-        self.deployment_optimizer = tf.keras.optimizers.Adam(
+        self.deployment_optimizer = keras.optimizers.Adam(
             learning_rate=0.0001
         )
 
-        self.value_optimizer = tf.keras.optimizers.Adam(
+        self.value_optimizer = keras.optimizers.Adam(
             learning_rate=0.0001
         )
 
-        self.optimizer = tf.keras.optimizers.Adam(
+        self.optimizer = keras.optimizers.Adam(
             learning_rate=0.0001
         )
         self.training = False

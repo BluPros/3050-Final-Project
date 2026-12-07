@@ -353,7 +353,7 @@ def main():
     game_number = 0
 
     for opponents in MATCHUPS:
-        for matchup_index in range(args.games_per_matchup):
+        for _ in range(args.games_per_matchup):
             game_number += 1
 
             # Rotate seats across the evaluation games to ensure fairness
