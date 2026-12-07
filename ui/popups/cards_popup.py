@@ -59,11 +59,8 @@ class CardsPopup:
         self.next_button = pygame.Rect(
             self.panel.right - 130, self.panel.bottom - 55, 110, 35
         )
-        self.draw_card_button = pygame.Rect(
-            self.panel.centerx - 150, self.panel.bottom - 105, 140, 35
-        )
         self.redeem_button = pygame.Rect(
-            self.panel.centerx + 10, self.panel.bottom - 105, 140, 35
+            self.panel.centerx - 70, self.panel.bottom - 105, 140, 35
         )
 
 
@@ -257,8 +254,6 @@ class CardsPopup:
                 self.page = max(0, self.page - 1)
             elif self.next_button.collidepoint(event.pos):
                 self.page = min(last_page, self.page + 1)
-            elif self.draw_card_button.collidepoint(event.pos):
-                self.draw_earned_card()
             elif self.redeem_button.collidepoint(event.pos):
                 self.redeem_selected()
             else:
@@ -334,11 +329,10 @@ class CardsPopup:
             elif self.game.phase == "deploy":
                 message = f"Selected {len(self.selected_card_ids)} of 3 cards"
             else:
-                message = "Redeem during deploy | Draw an earned card during fortify"
+                message = "Redeem during deploy"
 
         self.draw_text(message, (self.panel.centerx, self.panel.bottom - 135),
                        max_width=self.panel.width - 40)
-        self.draw_button(self.draw_card_button, "Draw Card", self.game.can_draw_card())
         self.draw_button(self.redeem_button, "Redeem", self.can_redeem_selection())
         last_page = max(0, (len(self.get_cards()) - 1) // self.cards_per_page)
         self.draw_button(self.previous_button, "Previous", self.page > 0)
