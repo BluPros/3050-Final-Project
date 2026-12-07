@@ -155,8 +155,6 @@ def main(): # pylint: disable=too-many-locals,too-many-branches,too-many-stateme
 
     if (pre_trades != game.card_trades or
         pre_reinforcements != player.reinforcements or
-    if (pre_trades != game.card_trades or
-        pre_reinforcements != player.reinforcements or
         pre_hand != player.cards):
         fail("An invalid trade changed the game state.")
 
