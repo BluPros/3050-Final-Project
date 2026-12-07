@@ -25,16 +25,16 @@ EXTENDED_OBSERVATION = (
     os.environ.get("RISK_EXTENDED_OBSERVATION") == "1"
 )
 
-GLOBAL_FEATURES = 3 * 3 + len(CONTINENT_NAMES) * 3
-
-if EXTENDED_OBSERVATION:
-    GLOBAL_FEATURES += 3
+GLOBAL_FEATURES = (
+    3 * 3 + len(CONTINENT_NAMES) * 3
+    + (3 if EXTENDED_OBSERVATION else 0)
+)
 
 OBSERVATION_SIZE = len(TERRITORY_NAMES) * FEATURES_PER_TERRITORY + GLOBAL_FEATURES
 
 TACTICAL_FEATURES = 6
 
-ACTION_SIZE = (len(TERRITORY_NAMES) * 2 + 4 + TACTICAL_FEATURES)
+ACTION_SIZE = len(TERRITORY_NAMES) * 2 + 4 + TACTICAL_FEATURES
 
 
 def encode_board(game, player_id=None):
@@ -145,7 +145,10 @@ def encode_board(game, player_id=None):
             card_value / (card_value + 10.0),
         ])
 
-    assert len(observation) == OBSERVATION_SIZE, f"Expected observation size {OBSERVATION_SIZE}, got {len(observation)}"
+    assert len(observation) == OBSERVATION_SIZE, (
+        f"Expected observation size {OBSERVATION_SIZE}, "
+        f"got {len(observation)}"
+    )
 
     return observation
 

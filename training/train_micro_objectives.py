@@ -3,7 +3,7 @@ import random
 from pathlib import Path
 from contextlib import redirect_stdout
 from io import StringIO
-
+import keras
 import tensorflow as tf
 
 from training.micro_objectives import (
@@ -14,7 +14,7 @@ from training.micro_objectives import (
 )
 from training.observations import encode_board
 from training.neural_policy import NeuralPolicy
-from training.self_play import update_policy
+from training.policy_updates import update_policy
 
 
 def collect_episode(policy, seed, objective="continent"):
@@ -163,7 +163,7 @@ def main():
         parser.error("Output must end in .weights.h5")
 
     # Match the seed to the benchmark
-    tf.keras.utils.set_random_seed(10000)
+    keras.utils.set_random_seed(10000)
 
     policy = NeuralPolicy()
     if args.init:

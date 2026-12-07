@@ -2,12 +2,15 @@ import argparse
 import random
 from contextlib import redirect_stdout
 from io import StringIO
+import keras
 
 from data.map_data import continents
 from game.bot_ai import BotAI
 from game.game_state import Game
-from training.observations import legal_attack_actions
 
+from simulation import perform_action
+from training.neural_policy import NeuralPolicy
+from training.observations import legal_attack_actions
 
 MAX_DECISIONS = 12
 
@@ -136,100 +139,8 @@ def create_elimination_scenario(seed):
     weak_owned = {first}
     size = rng.randint(1, 2)
 
-    # Generate a connected group of enemy territories.
-    while len(weak_owned) < size:
-        frontier = set()
-
-        for name in weak_owned:
-            frontier.update(
-                game.territories[name].neighbors
-            )
-
-        frontier -= weak_owned | {source}
-        weak_owned.add(rng.choice(sorted(frontier)))
-
-    candidates = sorted(
-        set(game.territories) - weak_owned - {source}
-    )
-
-    learner_owned = {source} | set(
-        rng.sample(candidates, 13)
-    )
-
-    for name in sorted(game.territories):
-        if name in learner_owned:
-            game.assign_territory(name, 0, 1)
-
-        elif name in weak_owned:
-            game.assign_territory(
-                name, 1, rng.randint(1, 3)
-            )
-
-        else:
-            game.assign_territory(
-                name, 2, rng.randint(1, 5)
-            )
-
-    # Create a competing attack opportunity.
-    distractors = [
-        name for name in sorted(learner_owned - {source})
-        if any(
-            n not in learner_owned and n not in weak_owned
-            for n in game.territories[name].neighbors
-        )
-    ]
-
-    if distractors:
-        game.territories[rng.choice(distractors)].troops = (
-            rng.randint(4, 6)
-        )
-
-    game.territories[source].troops = rng.randint(12, 18)
-
-    for player in game.players:
-        game.setup_armies[player.player_id] = 0
-
-    game.start_game()
-    game.current_player.reinforcements = 0
-
-    assert game.next_phase()
-
-    assert all(
-        not p.eliminated for p in game.players
-    )
-
-    assert any(
-        a is not None and a[1] in weak_owned
-        for a in legal_attack_actions(game)
-    )
-
-    return game
-
-def create_elimination_scenario(seed):
-    """Create a randomized opportunity to eliminate an opponent."""
-
-    rng = random.Random(seed)
-    game = Game()
-
-    for index in range(3):
-        game.add_player(
-            f"Player {index}",
-            (255, 0, 0),
-            is_bot=True
-        )
-
-    assert game.start_setup()
-
-    source = rng.choice(sorted(game.territories))
-
-    first = rng.choice(sorted(
-        game.territories[source].neighbors
-    ))
-
-    weak_owned = {first}
-    size = rng.randint(1, 2)
-
-    # Generate a connected group of enemy territories to encourage chaining towards eliminating opponents.
+    # Generate a connected group of enemy territories to
+    # encourage chaining towards eliminating opponents.
     while len(weak_owned) < size:
         frontier = set()
 
@@ -392,9 +303,6 @@ def create_control_scenario(seed):
 
 def play_control_episode(game, choose_attack):
     """Measure continent control after a complete round."""
-
-    from simulation import perform_action
-
     mover = BotAI(difficulty="hard")
 
     for step in range(1, MAX_DECISIONS + 1):
@@ -544,10 +452,8 @@ def main():
         controllers["always_stop"] = lambda game: None
 
     if args.neural or args.weights:
-        import tensorflow as tf
-        from training.neural_policy import NeuralPolicy
 
-        tf.keras.utils.set_random_seed(args.seed)
+        keras.utils.set_random_seed(args.seed)
 
         policy = NeuralPolicy()
         policy.training = False
