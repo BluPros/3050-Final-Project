@@ -4,8 +4,8 @@ from game.cards import Card, valid_set, trade_value
 from game.dice import RiskDice
 
 
-# Creates a fresh game and starts the current player's card turn.
 def create_game():
+    """Creates a fresh game and starts the current player's card turn."""
     game = Game()
 
     player = game.add_player(
@@ -25,8 +25,8 @@ def create_game():
     return game, player, other_player
 
 
-# Gives a player one card of each regular symbol.
 def give_set(game, player):
+    """Gives a player one card of each regular symbol."""
     selected_cards = []
 
     for symbol in ("infantry", "cavalry", "artillery"):
@@ -49,14 +49,14 @@ def give_set(game, player):
     ]
 
 
-# Prints a failure message and stops the test script.
 def fail(message):
+    """Prints a failure message and stops the test script."""
     print(f"FAIL: {message}")
     sys.exit(1)
 
 
-# Checks whether an action rejects an invalid request.
 def expect_value_error(action):
+    """Checks whether an action rejects an invalid request."""
     try:
         action()
     except ValueError:
@@ -65,7 +65,8 @@ def expect_value_error(action):
     fail("Expected the action to raise ValueError.")
 
 
-def main():
+def main(): # pylint: disable=too-many-locals,too-many-branches,too-many-statements
+    """Run all tests"""
     # Check that the deck contains one card per territory and two wild cards.
     game, player, other_player = create_game()
 
@@ -152,6 +153,8 @@ def main():
         )
     )
 
+    if (pre_trades != game.card_trades or
+        pre_reinforcements != player.reinforcements or
     if (pre_trades != game.card_trades or
         pre_reinforcements != player.reinforcements or
         pre_hand != player.cards):
@@ -329,3 +332,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

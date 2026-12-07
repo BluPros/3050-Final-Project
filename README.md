@@ -35,8 +35,15 @@ venv\Scripts\activate
     - **this assumes using pip as your package manager**
     - dataclasses, pathlib, random, sys, typing, unittest are all in the python standard library
 ```
-pip install pygame pygame_widgets
+pip install -r requirements.txt
 ```
+
+**for development tools and neural bot (pytest, pylint, TensorFlow) use the following instead:**
+    
+```
+pip install -r dev-requirements.txt
+```
+*tensorflow is huge, so it is left in def-requirements as a warning to the installer...*
 
 ### Running
 1. GameStateManager is the active main file.
@@ -49,7 +56,7 @@ Upon running game_state_manager.py, the user will load into a basic menu screen 
 continue an ongoing game, quit the program, or access the instructions.
 
 When clicking the "New Game" button, the user is directed to a new menu where they are able to set up the parameters
-for their game of Risk. The user can select between three and six players, one of which must be a bot. Players must
+for their game of Risk. The user can select between three and six players. Players must
 also all have names and a unique color identifier. If these requirements are not met, an error pops up explaining why
 the user cannot proceed. If everything meets the requirements, a confirmation window will pop up, allowing the user
 to verify all player information before proceeding. When confirmed, the user is directed into the actual playing screen.
@@ -98,10 +105,4 @@ python -m testing_files.test_instructions
 # Will open and allow interaction with the interactive map in a pygame window.
 python testing_files/test_interactive_map.py
 python -m testing_files.test_interactive_map
-```
-
-### Development TODOs:
-1. Add requirements.txt to allow:
-```
-pip install -r requirements.txt
 ```
